@@ -6,5 +6,6 @@ import { CircuitosService } from './circuitos.service';
 @Module({
   controllers: [CircuitosController],
   providers: [CircuitosService, CircuitosRepositorio],
+  exports: [CircuitosService],
 })
 export class CircuitosModule {}
