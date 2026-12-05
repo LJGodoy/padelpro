@@ -1,0 +1,138 @@
+# **API: Sistema de gestión de circuitos de pádel**
+
+Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que recibe y devuelve cada una está en el archivo openapi.yaml, en esta misma carpeta. Ese archivo es la fuente para el desarrollo.
+
+## **1\. Convenciones**
+
+> * Todas las direcciones empiezan con /api/v1. Los datos viajan en formato JSON.  
+> * Las fechas llevan zona horaria, por ejemplo 2026-12-12T19:00:00-03:00.  
+> * Las categorías son números: 1 es la más alta (1ra) y 8 la más baja (8va).  
+> * El dueño envía su credencial en cada llamada. Las páginas públicas no la necesitan.  
+> * Si un dato pertenece a otro dueño, la API responde que no existe.  
+> * Los avisos, como partidos superpuestos, no impiden la operación.  
+> * Las listas largas se piden por página, con page y pageSize.  
+> * Las consultas públicas pueden mostrar datos de hasta 30 segundos antes (ADR-15).
+
+## **2\. Operaciones**
+
+### **2.1 Cuentas**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| POST /auth/registro | Crea la cuenta del dueño e inicia la sesión. | RF-01, RF-29 |
+| POST /auth/login | Inicia la sesión. | RF-01 |
+| POST /auth/refresh | Renueva la credencial con la cookie. | RF-01 |
+| POST /auth/logout | Cierra la sesión. | RF-01 |
+| POST /auth/recuperar | Envía el mail para recuperar la contraseña. Responde igual si el mail no existe. | RF-01 |
+| POST /auth/restablecer | Guarda la contraseña nueva y cierra las demás sesiones. | RF-01 |
+
+### **2.2 Administración**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| GET /admin/duenos | Lista las cuentas de los dueños. | RF-29 |
+| PUT /admin/duenos/{id}/suspension | Suspende o reactiva una cuenta. Al suspenderla, cierra sus sesiones y sus inscripciones abiertas. | RF-29 |
+
+### **2.3 Circuitos, complejos y canchas**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| GET /circuitos | Lista los circuitos del dueño. | RF-02 |
+| POST /circuitos | Crea un circuito. | RF-02, RF-03 |
+| PATCH /circuitos/{id} | Cambia el nombre. | RF-02 |
+| GET /complejos | Lista los complejos del dueño, con sus canchas. | RF-04, RF-05 |
+| POST /complejos | Crea un complejo. | RF-04 |
+| PATCH /complejos/{id} | Cambia el nombre y la dirección. | RF-04 |
+| POST /complejos/{id}/canchas | Agrega una cancha al complejo. | RF-05 |
+
+### **2.4 Jugadores**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| GET /jugadores | Busca en el listado del dueño por nombre, apellido o DNI. | RF-21 |
+| PATCH /jugadores/{id} | Corrige los datos del jugador. Si cambia la categoría, lo guarda en el historial. | RF-22 |
+| GET /jugadores/{id}/categorias | Muestra el historial de categorías. | RF-22 |
+
+### **2.5 Torneos**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| GET /torneos | Lista los torneos del dueño. | RF-06, RF-35 |
+| POST /torneos | Crea el torneo en borrador. Avisa si los turnos no alcanzan. | RF-06, RF-07, RF-08, RF-31, RF-32 |
+| GET /torneos/{id} | Muestra un torneo. | RF-35 |
+| PATCH /torneos/{id} | Cambia los datos del torneo. El tipo y el circuito, solo en borrador. El resto, hasta que empieza. El cupo no puede quedar por debajo de las parejas confirmadas. | RF-07, RF-08, RF-31, RF-32 |
+| PUT /torneos/{id}/banner | Sube o cambia el banner. Es una imagen JPEG de hasta 500 KB. | RF-36 |
+| DELETE /torneos/{id}/banner | Quita el banner. | RF-36 |
+| POST /torneos/{id}/abrir-inscripcion | Abre la inscripción y crea el link público. También la reabre, con otra fecha de cierre, y en ese caso borra el fixture. | RF-09, RF-31, RF-35 |
+| POST /torneos/{id}/cerrar-inscripcion | Cierra la inscripción antes de la fecha. | RF-31, RF-35 |
+| POST /torneos/{id}/iniciar | Pasa el torneo a "en juego". Necesita el fixture armado con todas las parejas confirmadas. | RF-35 |
+| POST /torneos/{id}/finalizar | El dueño confirma el cierre. Necesita todos los resultados. Suma los puntos al ranking. | RF-26, RF-35 |
+| POST /torneos/{id}/cancelar | Cancela el torneo. Nadie suma puntos. | RF-35 |
+
+### **2.6 Inscriptos y pagos**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| GET /torneos/{id}/parejas | Lista las parejas por orden de inscripción, con el teléfono de cada jugador, la confirmación y los pagos. | RF-19, RF-30 |
+| POST /torneos/{id}/parejas | Inscribe una pareja y la deja confirmada. Con el cupo completo, queda anotada al final de la lista. | RF-10, RF-15, RF-17 |
+| DELETE /parejas/{id} | Da de baja una pareja. Si ya jugó, o si el torneo empezó, pierde por W.O. los partidos que le quedan. Si no, libera el lugar y, si había fixture, hay que volver a armarlo. | RF-18, RF-30 |
+| POST /parejas/{id}/reemplazo | Pone otra pareja en el lugar de una que todavía no jugó. | RF-17, RF-18 |
+| PUT /parejas/{id}/confirmacion | Marca o desmarca una pareja como confirmada, hasta que empieza el torneo. Si había fixture, hay que volver a armarlo. | RF-08, RF-16, RF-30 |
+| PUT /parejas/{id}/jugadores/{jugadorId}/pago | Marca si un jugador pagó. | RF-20 |
+
+### **2.7 Fixture y resultados**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| POST /torneos/{id}/fixture | Arma, o vuelve a armar, las zonas, la llave y los horarios. Reparte las canchas entre todos los torneos que las comparten. Solo antes de que empiece el torneo. | RF-23, RF-24, RF-32, RF-33, RF-37, RF-39 |
+| GET /torneos/{id}/fixture | Muestra las zonas, las posiciones y los partidos. | RF-23, RF-26 |
+| POST /torneos/{id}/fixture/intercambio | Intercambia de zona dos parejas, antes de que empiece el torneo. | RF-34 |
+| PATCH /partidos/{id} | Cambia la cancha o el horario. Avisa si se superpone con otro partido, aunque sea de otro torneo. | RF-34, RF-37 |
+| PUT /partidos/{id}/resultado | Carga o corrige un resultado. Actualiza las posiciones y la llave. Si la corrección borra resultados posteriores, pide confirmación. | RF-25, RF-26 |
+| GET /agenda | Muestra los partidos de un complejo en un día, de todos los torneos, en una sola lista por horario y cancha. | RF-38 |
+
+### **2.8 Páginas públicas**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| GET /publico/circuitos/{slug} | Muestra un circuito y sus torneos, sin los borradores. | RF-28, RF-27 |
+| GET /publico/circuitos/{slug}/ranking | Muestra el ranking de un tipo y un año. | RF-03, RF-28 |
+| GET /publico/torneos/{codigo} | Muestra el torneo, sus zonas y su llave. | RF-09, RF-27 |
+| GET /publico/banners/{id} | Devuelve la imagen del banner. Cada imagen nueva tiene otra dirección. | RF-36 |
+| POST /publico/torneos/{codigo}/buscar-jugador | Busca un DNI en el listado del dueño. Devuelve el nombre y la inicial del apellido. | RF-12 |
+| POST /publico/torneos/{codigo}/parejas | Inscribe una pareja, que queda anotada y sin confirmar. | RF-10, RF-13, RF-15 |
+
+### **2.9 Sistema**
+
+| Operación | Qué hace | Requisitos |
+| :---- | :---- | :---- |
+| GET /salud | Indica que la API funciona, sin consultar la base. | RNF-01 |
+
+RF-11 y RF-14 se resuelven en la pantalla y no necesitan una operación.
+
+## **3\. Errores**
+
+Todos los errores tienen el mismo formato: un código, un mensaje en español y el detalle de cada campo. Las pantallas usan el código para decidir qué mostrar.
+
+| Código | Estado HTTP | Cuándo ocurre |
+| :---- | :---- | :---- |
+| VALIDACION | 400 | Hay datos que faltan o no son válidos. El detalle indica cuáles. |
+| NO\_AUTENTICADO | 401 | Falta la sesión o venció. |
+| CREDENCIALES\_INVALIDAS | 401 | El mail o la contraseña no son correctos. |
+| SIN\_PERMISO | 403 | La operación es solo para el administrador general. |
+| CUENTA\_SUSPENDIDA | 403 | El administrador general suspendió la cuenta. |
+| NO\_ENCONTRADO | 404 | No existe, o pertenece a otro dueño. |
+| EMAIL\_EN\_USO | 409 | Ya hay una cuenta con ese mail. |
+| ESTADO\_INVALIDO | 409 | La operación no corresponde al estado actual del torneo, la pareja o el partido. |
+| INSCRIPCION\_CERRADA | 409 | El torneo no tiene la inscripción abierta. |
+| DNI\_EN\_LISTADO | 409 | El DNI de un jugador nuevo ya está en el listado. La pantalla ofrece seguir con "Ya jugué". |
+| JUGADOR\_YA\_INSCRIPTO | 409 | El jugador ya está en otra pareja del torneo (RN-08). |
+| NO\_CUMPLE\_REGLAS | 409 | La pareja no cumple las reglas de categoría o de sexo. El detalle indica la regla. |
+| CUPO\_COMPLETO | 409 | El torneo ya tiene todas sus parejas confirmadas. Hay que dar de baja a una o subir el cupo. |
+| FALTAN\_PAREJAS | 409 | Hay menos de 3 parejas confirmadas. El detalle indica en qué torneo. |
+| INSCRIPCIONES\_ABIERTAS | 409 | Hay que cerrar antes la inscripción de otros torneos que comparten canchas. El detalle los enumera. |
+| RESULTADOS\_AFECTADOS | 409 | La corrección borraría resultados posteriores. El detalle los enumera. |
+| ENLACE\_VENCIDO | 410 | El enlace para recuperar la contraseña venció o ya se usó. |
+| DEMASIADAS\_PETICIONES | 429 | Demasiados intentos. Hay que esperar. |
+| ERROR\_INTERNO | 500 | Error inesperado. |
+
