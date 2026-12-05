@@ -1,0 +1,3360 @@
+openapi: 3.1.0
+info:
+  title: API del sistema de circuitos de pádel
+  version: 1.0.0
+  description: Contrato de la API. Los identificadores RF, RN y ADR remiten al PRD, al relevamiento y al documento de arquitectura.
+  license:
+    name: Uso privado
+    identifier: LicenseRef-Privado
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+    description: Cuentas
+  - name: admin
+    description: Administración
+  - name: circuitos
+    description: Circuitos, complejos y canchas
+  - name: jugadores
+    description: Jugadores
+  - name: torneos
+    description: Torneos
+  - name: parejas
+    description: Inscriptos y pagos
+  - name: fixture
+    description: Fixture y resultados
+  - name: publico
+    description: Páginas públicas
+  - name: sistema
+    description: Sistema
+paths:
+  /auth/registro:
+    post:
+      tags:
+        - auth
+      operationId: registrar
+      summary: Crea la cuenta del dueño e inicia la sesión.
+      x-requisitos:
+        - RF-01
+        - RF-29
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                apellido:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 100
+              required:
+                - nombre
+                - apellido
+                - email
+                - password
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sesion"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: EMAIL_EN_USO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: DEMASIADAS_PETICIONES
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /auth/login:
+    post:
+      tags:
+        - auth
+      operationId: iniciarSesion
+      summary: Inicia la sesión.
+      x-requisitos:
+        - RF-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+              required:
+                - email
+                - password
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sesion"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: CREDENCIALES_INVALIDAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: CUENTA_SUSPENDIDA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: DEMASIADAS_PETICIONES
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /auth/refresh:
+    post:
+      tags:
+        - auth
+      operationId: renovarSesion
+      summary: Renueva la credencial con la cookie.
+      x-requisitos:
+        - RF-01
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sesion"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: CUENTA_SUSPENDIDA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - cookie: []
+  /auth/logout:
+    post:
+      tags:
+        - auth
+      operationId: cerrarSesion
+      summary: Cierra la sesión.
+      x-requisitos:
+        - RF-01
+      responses:
+        "204":
+          description: Correcto, sin contenido
+      security:
+        - cookie: []
+  /auth/recuperar:
+    post:
+      tags:
+        - auth
+      operationId: pedirRecuperacion
+      summary: Envía el mail para recuperar la contraseña. Responde igual si el mail no existe.
+      x-requisitos:
+        - RF-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+                - email
+      responses:
+        "204":
+          description: Correcto, sin contenido
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: DEMASIADAS_PETICIONES
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /auth/restablecer:
+    post:
+      tags:
+        - auth
+      operationId: restablecerPassword
+      summary: Guarda la contraseña nueva y cierra las demás sesiones.
+      x-requisitos:
+        - RF-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 100
+              required:
+                - token
+                - password
+      responses:
+        "204":
+          description: Correcto, sin contenido
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: ENLACE_VENCIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /admin/duenos:
+    get:
+      tags:
+        - admin
+      operationId: listarDuenos
+      summary: Lista las cuentas de los dueños.
+      x-requisitos:
+        - RF-29
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CuentaDueno"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                required:
+                  - data
+                  - total
+                  - page
+                  - pageSize
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: SIN_PERMISO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /admin/duenos/{id}/suspension:
+    put:
+      tags:
+        - admin
+      operationId: cambiarSuspension
+      summary: Suspende o reactiva una cuenta. Al suspenderla, cierra sus sesiones y sus inscripciones abiertas.
+      x-requisitos:
+        - RF-29
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                suspendida:
+                  type: boolean
+              required:
+                - suspendida
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CuentaDueno"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: SIN_PERMISO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /circuitos:
+    get:
+      tags:
+        - circuitos
+      operationId: listarCircuitos
+      summary: Lista los circuitos del dueño.
+      x-requisitos:
+        - RF-02
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Circuito"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+    post:
+      tags:
+        - circuitos
+      operationId: crearCircuito
+      summary: Crea un circuito.
+      x-requisitos:
+        - RF-02
+        - RF-03
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CircuitoEntrada"
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Circuito"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /circuitos/{id}:
+    patch:
+      tags:
+        - circuitos
+      operationId: editarCircuito
+      summary: Cambia el nombre.
+      x-requisitos:
+        - RF-02
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - nombre
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Circuito"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /complejos:
+    get:
+      tags:
+        - circuitos
+      operationId: listarComplejos
+      summary: Lista los complejos del dueño, con sus canchas.
+      x-requisitos:
+        - RF-04
+        - RF-05
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Complejo"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+    post:
+      tags:
+        - circuitos
+      operationId: crearComplejo
+      summary: Crea un complejo.
+      x-requisitos:
+        - RF-04
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplejoEntrada"
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complejo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /complejos/{id}:
+    patch:
+      tags:
+        - circuitos
+      operationId: editarComplejo
+      summary: Cambia el nombre y la dirección.
+      x-requisitos:
+        - RF-04
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplejoEntrada"
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complejo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /complejos/{id}/canchas:
+    post:
+      tags:
+        - circuitos
+      operationId: agregarCancha
+      summary: Agrega una cancha al complejo.
+      x-requisitos:
+        - RF-05
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - nombre
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cancha"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /jugadores:
+    get:
+      tags:
+        - jugadores
+      operationId: listarJugadores
+      summary: Busca en el listado del dueño por nombre, apellido o DNI.
+      x-requisitos:
+        - RF-21
+      parameters:
+        - name: buscar
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Jugador"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                required:
+                  - data
+                  - total
+                  - page
+                  - pageSize
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /jugadores/{id}:
+    patch:
+      tags:
+        - jugadores
+      operationId: editarJugador
+      summary: Corrige los datos del jugador. Si cambia la categoría, lo guarda en el historial.
+      x-requisitos:
+        - RF-22
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                apellido:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                sexo:
+                  type: string
+                  enum:
+                    - FEMENINO
+                    - MASCULINO
+                categoria:
+                  type: integer
+                  minimum: 1
+                  maximum: 8
+                  description: 1 es la más alta y 8 la más baja
+                telefono:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Jugador"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /jugadores/{id}/categorias:
+    get:
+      tags:
+        - jugadores
+      operationId: verCambiosCategoria
+      summary: Muestra el historial de categorías.
+      x-requisitos:
+        - RF-22
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CambioCategoria"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos:
+    get:
+      tags:
+        - torneos
+      operationId: listarTorneos
+      summary: Lista los torneos del dueño.
+      x-requisitos:
+        - RF-06
+        - RF-35
+      parameters:
+        - name: circuitoId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: estado
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - BORRADOR
+              - INSCRIPCION_ABIERTA
+              - INSCRIPCION_CERRADA
+              - EN_JUEGO
+              - FINALIZADO
+              - CANCELADO
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+    post:
+      tags:
+        - torneos
+      operationId: crearTorneo
+      summary: Crea el torneo en borrador. Avisa si los turnos no alcanzan.
+      x-requisitos:
+        - RF-06
+        - RF-07
+        - RF-08
+        - RF-31
+        - RF-32
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TorneoEntrada"
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}:
+    get:
+      tags:
+        - torneos
+      operationId: verTorneo
+      summary: Muestra un torneo.
+      x-requisitos:
+        - RF-35
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+    patch:
+      tags:
+        - torneos
+      operationId: editarTorneo
+      summary: Cambia los datos del torneo. El tipo y el circuito, solo en borrador. El resto, hasta que empieza. El cupo no puede quedar por debajo de las parejas confirmadas.
+      x-requisitos:
+        - RF-07
+        - RF-08
+        - RF-31
+        - RF-32
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                circuitoId:
+                  type: string
+                  format: uuid
+                complejoId:
+                  type: string
+                  format: uuid
+                  description: Sede principal
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                tipo:
+                  type: string
+                  enum:
+                    - FEMENINO
+                    - MASCULINO
+                    - MIXTO
+                cupoParejas:
+                  type: integer
+                  minimum: 3
+                  maximum: 64
+                inscripcionCierraEn:
+                  type: string
+                  format: date-time
+                jornadas:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Jornada"
+                  minItems: 1
+                canchaIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  minItems: 1
+                  description: Pueden ser de varios complejos, con al menos una de la sede principal. Si no se envía, se usan todas las de la sede principal.
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/banner:
+    put:
+      tags:
+        - torneos
+      operationId: subirBanner
+      summary: Sube o cambia el banner. Es una imagen JPEG de hasta 500 KB.
+      x-requisitos:
+        - RF-36
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+    delete:
+      tags:
+        - torneos
+      operationId: quitarBanner
+      summary: Quita el banner.
+      x-requisitos:
+        - RF-36
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Correcto, sin contenido
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/abrir-inscripcion:
+    post:
+      tags:
+        - torneos
+      operationId: abrirInscripcion
+      summary: Abre la inscripción y crea el link público. También la reabre, con otra fecha de cierre, y en ese caso borra el fixture.
+      x-requisitos:
+        - RF-09
+        - RF-31
+        - RF-35
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inscripcionCierraEn:
+                  type: string
+                  format: date-time
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/cerrar-inscripcion:
+    post:
+      tags:
+        - torneos
+      operationId: cerrarInscripcion
+      summary: Cierra la inscripción antes de la fecha.
+      x-requisitos:
+        - RF-31
+        - RF-35
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/iniciar:
+    post:
+      tags:
+        - torneos
+      operationId: iniciarTorneo
+      summary: Pasa el torneo a "en juego". Necesita el fixture armado con todas las parejas confirmadas.
+      x-requisitos:
+        - RF-35
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/finalizar:
+    post:
+      tags:
+        - torneos
+      operationId: finalizarTorneo
+      summary: El dueño confirma el cierre. Necesita todos los resultados. Suma los puntos al ranking.
+      x-requisitos:
+        - RF-26
+        - RF-35
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/cancelar:
+    post:
+      tags:
+        - torneos
+      operationId: cancelarTorneo
+      summary: Cancela el torneo. Nadie suma puntos.
+      x-requisitos:
+        - RF-35
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Torneo"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/parejas:
+    get:
+      tags:
+        - parejas
+      operationId: listarParejas
+      summary: Lista las parejas por orden de inscripción, con el teléfono de cada jugador, la confirmación y los pagos.
+      x-requisitos:
+        - RF-19
+        - RF-30
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pareja"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+    post:
+      tags:
+        - parejas
+      operationId: inscribirParejaManual
+      summary: Inscribe una pareja y la deja confirmada. Con el cupo completo, queda anotada al final de la lista.
+      x-requisitos:
+        - RF-10
+        - RF-15
+        - RF-17
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParejaManual"
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pareja"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO, DNI_EN_LISTADO, JUGADOR_YA_INSCRIPTO, NO_CUMPLE_REGLAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /parejas/{id}:
+    delete:
+      tags:
+        - parejas
+      operationId: darDeBajaPareja
+      summary: Da de baja una pareja. Si ya jugó, o si el torneo empezó, pierde por W.O. los partidos que le quedan. Si no, libera el lugar y, si había fixture, hay que volver a armarlo.
+      x-requisitos:
+        - RF-18
+        - RF-30
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Correcto, sin contenido
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /parejas/{id}/reemplazo:
+    post:
+      tags:
+        - parejas
+      operationId: reemplazarPareja
+      summary: Pone otra pareja en el lugar de una que todavía no jugó.
+      x-requisitos:
+        - RF-17
+        - RF-18
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParejaManual"
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pareja"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO, DNI_EN_LISTADO, JUGADOR_YA_INSCRIPTO, NO_CUMPLE_REGLAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /parejas/{id}/confirmacion:
+    put:
+      tags:
+        - parejas
+      operationId: confirmarPareja
+      summary: Marca o desmarca una pareja como confirmada, hasta que empieza el torneo. Si había fixture, hay que volver a armarlo.
+      x-requisitos:
+        - RF-08
+        - RF-16
+        - RF-30
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmada:
+                  type: boolean
+              required:
+                - confirmada
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pareja"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO, CUPO_COMPLETO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /parejas/{id}/jugadores/{jugadorId}/pago:
+    put:
+      tags:
+        - parejas
+      operationId: marcarPago
+      summary: Marca si un jugador pagó.
+      x-requisitos:
+        - RF-20
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: jugadorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pago:
+                  type: boolean
+              required:
+                - pago
+      responses:
+        "204":
+          description: Correcto, sin contenido
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/fixture:
+    post:
+      tags:
+        - fixture
+      operationId: armarFixture
+      summary: Arma, o vuelve a armar, las zonas, la llave y los horarios. Reparte las canchas entre todos los torneos que las comparten. Solo antes de que empiece el torneo.
+      x-requisitos:
+        - RF-23
+        - RF-24
+        - RF-32
+        - RF-33
+        - RF-37
+        - RF-39
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fixture"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO, FALTAN_PAREJAS, INSCRIPCIONES_ABIERTAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+    get:
+      tags:
+        - fixture
+      operationId: verFixture
+      summary: Muestra las zonas, las posiciones y los partidos.
+      x-requisitos:
+        - RF-23
+        - RF-26
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fixture"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /torneos/{id}/fixture/intercambio:
+    post:
+      tags:
+        - fixture
+      operationId: intercambiarParejas
+      summary: Intercambia de zona dos parejas, antes de que empiece el torneo.
+      x-requisitos:
+        - RF-34
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pareja1Id:
+                  type: string
+                  format: uuid
+                pareja2Id:
+                  type: string
+                  format: uuid
+              required:
+                - pareja1Id
+                - pareja2Id
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fixture"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /partidos/{id}:
+    patch:
+      tags:
+        - fixture
+      operationId: moverPartido
+      summary: Cambia la cancha o el horario. Avisa si se superpone con otro partido, aunque sea de otro torneo.
+      x-requisitos:
+        - RF-34
+        - RF-37
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                canchaId:
+                  type: string
+                  format: uuid
+                inicio:
+                  type: string
+                  format: date-time
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  partido:
+                    $ref: "#/components/schemas/Partido"
+                  avisos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Aviso"
+                required:
+                  - partido
+                  - avisos
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /partidos/{id}/resultado:
+    put:
+      tags:
+        - fixture
+      operationId: cargarResultado
+      summary: Carga o corrige un resultado. Actualiza las posiciones y la llave. Si la corrección borra resultados posteriores, pide confirmación.
+      x-requisitos:
+        - RF-25
+        - RF-26
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResultadoEntrada"
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Fixture"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ESTADO_INVALIDO, RESULTADOS_AFECTADOS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /agenda:
+    get:
+      tags:
+        - fixture
+      operationId: verAgenda
+      summary: Muestra los partidos de un complejo en un día, de todos los torneos, en una sola lista por horario y cancha.
+      x-requisitos:
+        - RF-38
+      parameters:
+        - name: complejoId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: fecha
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PartidoAgenda"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /publico/circuitos/{slug}:
+    get:
+      tags:
+        - publico
+      operationId: verCircuitoPublico
+      summary: Muestra un circuito y sus torneos, sin los borradores.
+      x-requisitos:
+        - RF-28
+        - RF-27
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CircuitoPublico"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /publico/circuitos/{slug}/ranking:
+    get:
+      tags:
+        - publico
+      operationId: verRanking
+      summary: Muestra el ranking de un tipo y un año.
+      x-requisitos:
+        - RF-03
+        - RF-28
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: tipo
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - FEMENINO
+              - MASCULINO
+              - MIXTO
+        - name: anio
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 2026
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FilaRanking"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /publico/torneos/{codigo}:
+    get:
+      tags:
+        - publico
+      operationId: verTorneoPublico
+      summary: Muestra el torneo, sus zonas y su llave.
+      x-requisitos:
+        - RF-09
+        - RF-27
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TorneoPublico"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /publico/banners/{id}:
+    get:
+      tags:
+        - publico
+      operationId: verBanner
+      summary: Devuelve la imagen del banner. Cada imagen nueva tiene otra dirección.
+      x-requisitos:
+        - RF-36
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Correcto
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /publico/torneos/{codigo}/buscar-jugador:
+    post:
+      tags:
+        - publico
+      operationId: buscarJugador
+      summary: Busca un DNI en el listado del dueño. Devuelve el nombre y la inicial del apellido.
+      x-requisitos:
+        - RF-12
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dni:
+                  type: string
+                  pattern: ^[0-9]{6,9}$
+              required:
+                - dni
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  inicialApellido:
+                    type: string
+                    maxLength: 1
+                required:
+                  - nombre
+                  - inicialApellido
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: INSCRIPCION_CERRADA
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: DEMASIADAS_PETICIONES
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /publico/torneos/{codigo}/parejas:
+    post:
+      tags:
+        - publico
+      operationId: inscribirPareja
+      summary: Inscribe una pareja, que queda anotada y sin confirmar.
+      x-requisitos:
+        - RF-10
+        - RF-13
+        - RF-15
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InscripcionEntrada"
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  parejaId:
+                    type: string
+                    format: uuid
+                required:
+                  - parejaId
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: INSCRIPCION_CERRADA, DNI_EN_LISTADO, JUGADOR_YA_INSCRIPTO, NO_CUMPLE_REGLAS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: DEMASIADAS_PETICIONES
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /salud:
+    get:
+      tags:
+        - sistema
+      operationId: verSalud
+      summary: Indica que la API funciona, sin consultar la base.
+      x-requisitos:
+        - RNF-01
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  estado:
+                    type: string
+                    const: ok
+                required:
+                  - estado
+      security: []
+components:
+  securitySchemes:
+    sesion:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    cookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDACION
+                - NO_AUTENTICADO
+                - CREDENCIALES_INVALIDAS
+                - SIN_PERMISO
+                - CUENTA_SUSPENDIDA
+                - NO_ENCONTRADO
+                - EMAIL_EN_USO
+                - ESTADO_INVALIDO
+                - INSCRIPCION_CERRADA
+                - DNI_EN_LISTADO
+                - JUGADOR_YA_INSCRIPTO
+                - NO_CUMPLE_REGLAS
+                - CUPO_COMPLETO
+                - FALTAN_PAREJAS
+                - INSCRIPCIONES_ABIERTAS
+                - RESULTADOS_AFECTADOS
+                - ENLACE_VENCIDO
+                - DEMASIADAS_PETICIONES
+                - ERROR_INTERNO
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+                required:
+                  - field
+                  - message
+          required:
+            - code
+            - message
+            - details
+      required:
+        - error
+    Aviso:
+      type: object
+      description: Advertencia que no impide la operación
+      properties:
+        codigo:
+          type: string
+          enum:
+            - TURNOS_INSUFICIENTES
+            - PARTIDOS_SUPERPUESTOS
+            - PARTIDOS_NO_SEGUIDOS
+            - FUERA_DE_SEDE
+        mensaje:
+          type: string
+      required:
+        - codigo
+        - mensaje
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        rol:
+          type: string
+          enum:
+            - DUENO
+            - ADMIN
+        nombre:
+          type: string
+        apellido:
+          type: string
+        email:
+          type: string
+          format: email
+        telefono:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - rol
+        - nombre
+        - apellido
+        - email
+        - telefono
+    Sesion:
+      type: object
+      description: La credencial dura 15 minutos. La cookie de renovación viaja aparte.
+      properties:
+        accessToken:
+          type: string
+        usuario:
+          $ref: "#/components/schemas/Usuario"
+      required:
+        - accessToken
+        - usuario
+    CuentaDueno:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        apellido:
+          type: string
+        email:
+          type: string
+          format: email
+        creadoEn:
+          type: string
+          format: date-time
+        suspendidoEn:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - id
+        - nombre
+        - apellido
+        - email
+        - creadoEn
+        - suspendidoEn
+    CircuitoEntrada:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        tipoCategoria:
+          type: string
+          enum:
+            - PURA
+            - SUMA
+        valorCategoria:
+          type: integer
+          minimum: 1
+          maximum: 16
+          description: "Pura: 1 a 8. Suma: 2 a 16."
+      required:
+        - nombre
+        - tipoCategoria
+        - valorCategoria
+    Circuito:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        slug:
+          type: string
+        tipoCategoria:
+          type: string
+          enum:
+            - PURA
+            - SUMA
+        valorCategoria:
+          type: integer
+      required:
+        - id
+        - nombre
+        - slug
+        - tipoCategoria
+        - valorCategoria
+    Cancha:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+      required:
+        - id
+        - nombre
+    Complejo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        direccion:
+          type: string
+        canchas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cancha"
+      required:
+        - id
+        - nombre
+        - direccion
+        - canchas
+    ComplejoEntrada:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        direccion:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+        - nombre
+        - direccion
+    Jugador:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellido:
+          type: string
+          minLength: 1
+          maxLength: 100
+        dni:
+          type: string
+          pattern: ^[0-9]{6,9}$
+        sexo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+        categoria:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: 1 es la más alta y 8 la más baja
+        telefono:
+          type: string
+          minLength: 1
+          maxLength: 30
+      required:
+        - id
+        - nombre
+        - apellido
+        - dni
+        - sexo
+        - categoria
+        - telefono
+    JugadorNuevo:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellido:
+          type: string
+          minLength: 1
+          maxLength: 100
+        dni:
+          type: string
+          pattern: ^[0-9]{6,9}$
+        sexo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+        categoria:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: 1 es la más alta y 8 la más baja
+        telefono:
+          type: string
+          minLength: 1
+          maxLength: 30
+      required:
+        - nombre
+        - apellido
+        - dni
+        - sexo
+        - categoria
+        - telefono
+    CambioCategoria:
+      type: object
+      properties:
+        categoriaAnterior:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: 1 es la más alta y 8 la más baja
+        categoriaNueva:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: 1 es la más alta y 8 la más baja
+        cambiadaEn:
+          type: string
+          format: date-time
+        cambiadaPor:
+          type: string
+      required:
+        - categoriaAnterior
+        - categoriaNueva
+        - cambiadaEn
+        - cambiadaPor
+    Jornada:
+      type: object
+      properties:
+        inicio:
+          type: string
+          format: date-time
+        fin:
+          type: string
+          format: date-time
+      required:
+        - inicio
+        - fin
+    TorneoEntrada:
+      type: object
+      properties:
+        circuitoId:
+          type: string
+          format: uuid
+        complejoId:
+          type: string
+          format: uuid
+          description: Sede principal
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        tipo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+            - MIXTO
+        cupoParejas:
+          type: integer
+          minimum: 3
+          maximum: 64
+        inscripcionCierraEn:
+          type: string
+          format: date-time
+        jornadas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Jornada"
+          minItems: 1
+        canchaIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          description: Pueden ser de varios complejos, con al menos una de la sede principal. Si no se envía, se usan todas las de la sede principal.
+      required:
+        - circuitoId
+        - complejoId
+        - nombre
+        - tipo
+        - cupoParejas
+        - inscripcionCierraEn
+        - jornadas
+    Torneo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        circuitoId:
+          type: string
+          format: uuid
+        complejoId:
+          type: string
+          format: uuid
+          description: Sede principal
+        nombre:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+            - MIXTO
+        estado:
+          type: string
+          enum:
+            - BORRADOR
+            - INSCRIPCION_ABIERTA
+            - INSCRIPCION_CERRADA
+            - EN_JUEGO
+            - FINALIZADO
+            - CANCELADO
+        cupoParejas:
+          type: integer
+        parejasConfirmadas:
+          type: integer
+        inscripcionCierraEn:
+          type: string
+          format: date-time
+        codigoPublico:
+          type:
+            - string
+            - "null"
+        bannerId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        jornadas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Jornada"
+        canchaIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        avisos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Aviso"
+      required:
+        - id
+        - circuitoId
+        - complejoId
+        - nombre
+        - tipo
+        - estado
+        - cupoParejas
+        - parejasConfirmadas
+        - inscripcionCierraEn
+        - codigoPublico
+        - bannerId
+        - jornadas
+        - canchaIds
+        - avisos
+    EstadoPareja:
+      type: string
+      enum:
+        - ANOTADA
+        - CONFIRMADA
+        - RETIRADA
+        - ANULADA
+    Pareja:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        estado:
+          $ref: "#/components/schemas/EstadoPareja"
+        origen:
+          type: string
+          enum:
+            - LINK
+            - MANUAL
+        inscriptaEn:
+          type: string
+          format: date-time
+        jugadores:
+          type: array
+          items:
+            type: object
+            properties:
+              jugador:
+                $ref: "#/components/schemas/Jugador"
+              pago:
+                type: boolean
+            required:
+              - jugador
+              - pago
+          minItems: 2
+          maxItems: 2
+      required:
+        - id
+        - estado
+        - origen
+        - inscriptaEn
+        - jugadores
+    JugadorManual:
+      oneOf:
+        - type: object
+          description: Jugador del listado del dueño
+          properties:
+            jugadorId:
+              type: string
+              format: uuid
+          required:
+            - jugadorId
+        - $ref: "#/components/schemas/JugadorNuevo"
+    ParejaManual:
+      type: object
+      properties:
+        jugadores:
+          type: array
+          items:
+            $ref: "#/components/schemas/JugadorManual"
+          minItems: 2
+          maxItems: 2
+      required:
+        - jugadores
+    ParejaPublica:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jugadores:
+          type: array
+          items:
+            type: object
+            properties:
+              nombre:
+                type: string
+              apellido:
+                type: string
+            required:
+              - nombre
+              - apellido
+      required:
+        - id
+        - jugadores
+    Set:
+      type: object
+      properties:
+        games1:
+          type: integer
+          minimum: 0
+          maximum: 7
+        games2:
+          type: integer
+          minimum: 0
+          maximum: 7
+      required:
+        - games1
+        - games2
+    Partido:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: integer
+        zona:
+          type:
+            - string
+            - "null"
+        ronda:
+          type:
+            - string
+            - "null"
+          enum:
+            - DIECISEISAVOS
+            - OCTAVOS
+            - CUARTOS
+            - SEMIFINAL
+            - FINAL
+            - null
+        pareja1:
+          anyOf:
+            - $ref: "#/components/schemas/ParejaPublica"
+            - type: "null"
+        pareja2:
+          anyOf:
+            - $ref: "#/components/schemas/ParejaPublica"
+            - type: "null"
+        complejo:
+          type:
+            - string
+            - "null"
+        cancha:
+          type:
+            - string
+            - "null"
+        canchaId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        inicio:
+          type:
+            - string
+            - "null"
+          format: date-time
+        resultado:
+          type:
+            - string
+            - "null"
+          enum:
+            - NORMAL
+            - WO
+            - ABANDONO
+            - null
+        ganador:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 2
+        sets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Set"
+      required:
+        - id
+        - numero
+        - zona
+        - ronda
+        - pareja1
+        - pareja2
+        - complejo
+        - cancha
+        - canchaId
+        - inicio
+        - resultado
+        - ganador
+        - sets
+    Posicion:
+      type: object
+      properties:
+        puesto:
+          type: integer
+        pareja:
+          $ref: "#/components/schemas/ParejaPublica"
+        puntos:
+          type: integer
+        diferenciaSets:
+          type: integer
+        diferenciaGames:
+          type: integer
+        gamesAFavor:
+          type: integer
+        clasifica:
+          type:
+            - boolean
+            - "null"
+          description: Vacío hasta que se define
+      required:
+        - puesto
+        - pareja
+        - puntos
+        - diferenciaSets
+        - diferenciaGames
+        - gamesAFavor
+        - clasifica
+    Fixture:
+      type: object
+      description: "No incluye datos personales: sirve para el panel y para la consulta pública"
+      properties:
+        zonas:
+          type: array
+          items:
+            type: object
+            properties:
+              letra:
+                type: string
+              posiciones:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Posicion"
+            required:
+              - letra
+              - posiciones
+        partidos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Partido"
+        avisos:
+          type: array
+          items:
+            $ref: "#/components/schemas/Aviso"
+      required:
+        - zonas
+        - partidos
+        - avisos
+    PartidoAgenda:
+      type: object
+      properties:
+        torneo:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            nombre:
+              type: string
+            estado:
+              type: string
+              enum:
+                - BORRADOR
+                - INSCRIPCION_ABIERTA
+                - INSCRIPCION_CERRADA
+                - EN_JUEGO
+                - FINALIZADO
+                - CANCELADO
+          required:
+            - id
+            - nombre
+            - estado
+        partido:
+          $ref: "#/components/schemas/Partido"
+      required:
+        - torneo
+        - partido
+    ResultadoEntrada:
+      type: object
+      properties:
+        tipo:
+          type: string
+          enum:
+            - NORMAL
+            - WO
+            - ABANDONO
+        ganador:
+          type: integer
+          minimum: 1
+          maximum: 2
+          description: Obligatorio en W.O. y abandono
+        sets:
+          type: array
+          items:
+            $ref: "#/components/schemas/Set"
+          maxItems: 3
+          description: "Normal: todos los sets. Abandono: los jugados, incluido el que estaba en curso. W.O.: no se envía."
+        confirmarBorrado:
+          type: boolean
+          default: false
+          description: Acepta borrar los resultados posteriores afectados
+      required:
+        - tipo
+    FilaRanking:
+      type: object
+      properties:
+        puesto:
+          type: integer
+        nombre:
+          type: string
+        apellido:
+          type: string
+        puntos:
+          type: integer
+        titulos:
+          type: integer
+        finales:
+          type: integer
+      required:
+        - puesto
+        - nombre
+        - apellido
+        - puntos
+        - titulos
+        - finales
+    CircuitoPublico:
+      type: object
+      properties:
+        nombre:
+          type: string
+        tipoCategoria:
+          type: string
+          enum:
+            - PURA
+            - SUMA
+        valorCategoria:
+          type: integer
+        aniosRanking:
+          type: array
+          items:
+            type: integer
+        torneos:
+          type: array
+          items:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              tipo:
+                type: string
+                enum:
+                  - FEMENINO
+                  - MASCULINO
+                  - MIXTO
+              estado:
+                type: string
+                enum:
+                  - BORRADOR
+                  - INSCRIPCION_ABIERTA
+                  - INSCRIPCION_CERRADA
+                  - EN_JUEGO
+                  - FINALIZADO
+                  - CANCELADO
+            required:
+              - codigo
+              - nombre
+              - tipo
+              - estado
+      required:
+        - nombre
+        - tipoCategoria
+        - valorCategoria
+        - aniosRanking
+        - torneos
+    TorneoPublico:
+      type: object
+      properties:
+        nombre:
+          type: string
+        tipo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+            - MIXTO
+        estado:
+          type: string
+          enum:
+            - BORRADOR
+            - INSCRIPCION_ABIERTA
+            - INSCRIPCION_CERRADA
+            - EN_JUEGO
+            - FINALIZADO
+            - CANCELADO
+        circuito:
+          type: object
+          properties:
+            nombre:
+              type: string
+            slug:
+              type: string
+            tipoCategoria:
+              type: string
+              enum:
+                - PURA
+                - SUMA
+            valorCategoria:
+              type: integer
+          required:
+            - nombre
+            - slug
+            - tipoCategoria
+            - valorCategoria
+        complejo:
+          type: object
+          description: Sede principal
+          properties:
+            nombre:
+              type: string
+            direccion:
+              type: string
+          required:
+            - nombre
+            - direccion
+        otrosComplejos:
+          type: array
+          items:
+            type: object
+            properties:
+              nombre:
+                type: string
+              direccion:
+                type: string
+            required:
+              - nombre
+              - direccion
+        inscripcionCierraEn:
+          type: string
+          format: date-time
+        cupoParejas:
+          type: integer
+        parejasConfirmadas:
+          type: integer
+        bannerId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        jornadas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Jornada"
+        fixture:
+          anyOf:
+            - $ref: "#/components/schemas/Fixture"
+            - type: "null"
+      required:
+        - nombre
+        - tipo
+        - estado
+        - circuito
+        - complejo
+        - otrosComplejos
+        - inscripcionCierraEn
+        - cupoParejas
+        - parejasConfirmadas
+        - bannerId
+        - jornadas
+        - fixture
+    InscripcionEntrada:
+      type: object
+      properties:
+        jugadores:
+          type: array
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/JugadorYaJugue"
+              - $ref: "#/components/schemas/JugadorSoyNuevo"
+            discriminator:
+              propertyName: tipo
+              mapping:
+                YA_JUGUE: "#/components/schemas/JugadorYaJugue"
+                SOY_NUEVO: "#/components/schemas/JugadorSoyNuevo"
+          minItems: 2
+          maxItems: 2
+      required:
+        - jugadores
+    JugadorYaJugue:
+      type: object
+      properties:
+        tipo:
+          const: YA_JUGUE
+          type: string
+        dni:
+          type: string
+          pattern: ^[0-9]{6,9}$
+      required:
+        - tipo
+        - dni
+    JugadorSoyNuevo:
+      type: object
+      properties:
+        tipo:
+          const: SOY_NUEVO
+          type: string
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 100
+        apellido:
+          type: string
+          minLength: 1
+          maxLength: 100
+        dni:
+          type: string
+          pattern: ^[0-9]{6,9}$
+        sexo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+        categoria:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: 1 es la más alta y 8 la más baja
+        telefono:
+          type: string
+          minLength: 1
+          maxLength: 30
+      required:
+        - tipo
+        - nombre
+        - apellido
+        - dni
+        - sexo
+        - categoria
+        - telefono

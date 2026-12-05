@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+/* Archivo variable con ejes de peso y ancho (licencia SIL OFL 1.1 incluida en el paquete); se sirve desde nuestro propio dominio. */
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+
+  --color-negro: #000000;
+  --color-blanco: #ffffff;
+  --color-verde-oscuro: #0b4527;
+  --color-cancha: #14833f;
+  --color-fluo: #d6f537;
+  --color-linea: #cfddd3;
+  --color-borde: #5f7568;
+  --color-secundario: #40534a;
+  --color-desactivado: #e3eae5;
+  --color-rojo: #b3261e;
+
+  --text-titulo: 1.75rem;
+  --text-titulo--line-height: 1;
+  --text-titulo--font-weight: 850;
+  --text-titulo--letter-spacing: -0.02em;
+  --text-subtitulo: 1.125rem;
+  --text-subtitulo--line-height: 1.3;
+  --text-subtitulo--font-weight: 800;
+  --text-boton: 1.0625rem;
+  --text-boton--line-height: 1.2;
+  --text-boton--font-weight: 700;
+  --text-comun: 1rem;
+  --text-comun--line-height: 1.4;
+  --text-comun--font-weight: 400;
+  --text-aclaracion: 0.875rem;
+  --text-aclaracion--line-height: 1.4;
+  --text-aclaracion--font-weight: 400;
+  --text-resultado: 1.25rem;
+  --text-resultado--line-height: 1.2;
+  --text-resultado-grande: 2rem;
+  --text-resultado-grande--line-height: 1.2;
+}
+
+@layer base {
+  body {
+    font-size: var(--text-comun);
+    line-height: 1.4;
+    color: var(--color-negro);
+    background: var(--color-blanco);
+  }
+
+  /* Anillo doble: el negro se ve sobre blanco y el fluo sobre negro o verde oscuro. */
+  :focus-visible {
+    outline: 3px solid var(--color-fluo);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-negro);
+  }
+}

@@ -1,0 +1,425 @@
+// Esquema espejo de docs/modelo-de-datos.md (seccion 6). La fuente es el SQL de la migracion.
+// Prisma no expresa: los CHECK, el indice parcial ux_jugador_por_torneo, las FK DEFERRABLE de
+// partidos y la vista ranking (EC-30). Por eso todas las acciones referenciales van explicitas.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions", "views"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [citext]
+}
+
+enum RolUsuario {
+  DUENO
+  ADMIN
+
+  @@map("rol_usuario")
+}
+
+enum TipoCategoria {
+  PURA
+  SUMA
+
+  @@map("tipo_categoria")
+}
+
+enum Sexo {
+  FEMENINO
+  MASCULINO
+
+  @@map("sexo")
+}
+
+enum TipoTorneo {
+  FEMENINO
+  MASCULINO
+  MIXTO
+
+  @@map("tipo_torneo")
+}
+
+enum EstadoTorneo {
+  BORRADOR
+  INSCRIPCION_ABIERTA
+  INSCRIPCION_CERRADA
+  EN_JUEGO
+  FINALIZADO
+  CANCELADO
+
+  @@map("estado_torneo")
+}
+
+enum OrigenPareja {
+  LINK
+  MANUAL
+
+  @@map("origen_pareja")
+}
+
+enum EstadoPareja {
+  ANOTADA
+  CONFIRMADA
+  RETIRADA
+  ANULADA
+
+  @@map("estado_pareja")
+}
+
+enum RondaLlave {
+  DIECISEISAVOS
+  OCTAVOS
+  CUARTOS
+  SEMIFINAL
+  FINAL
+
+  @@map("ronda_llave")
+}
+
+enum TipoResultado {
+  NORMAL
+  WO
+  ABANDONO
+
+  @@map("tipo_resultado")
+}
+
+enum Instancia {
+  CAMPEON
+  FINALISTA
+  SEMIFINAL
+  CUARTOS
+  OCTAVOS
+  DIECISEISAVOS
+  ZONA
+
+  @@map("instancia")
+}
+
+model Usuario {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  rol          RolUsuario @default(DUENO)
+  nombre       String     @db.VarChar(100)
+  apellido     String     @db.VarChar(100)
+  email        String     @unique @db.Citext
+  telefono     String?    @db.VarChar(30)
+  passwordHash String     @map("password_hash")
+  suspendidoEn DateTime?  @map("suspendido_en") @db.Timestamptz(6)
+  creadoEn     DateTime   @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  sesiones           Sesion[]
+  tokensRecuperacion TokenRecuperacion[]
+  circuitos          Circuito[]
+  complejos          Complejo[]
+  jugadores          Jugador[]
+  cambiosCategoria   CambioCategoria[]
+
+  @@map("usuarios")
+}
+
+model Sesion {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuarioId  String    @map("usuario_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  venceEn    DateTime  @map("vence_en") @db.Timestamptz(6)
+  revocadaEn DateTime? @map("revocada_en") @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([usuarioId], map: "ix_sesiones_usuario")
+  @@map("sesiones")
+}
+
+model TokenRecuperacion {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuarioId String    @map("usuario_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  venceEn   DateTime  @map("vence_en") @db.Timestamptz(6)
+  usadoEn   DateTime? @map("usado_en") @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("tokens_recuperacion")
+}
+
+model Circuito {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  duenoId        String        @map("dueno_id") @db.Uuid
+  nombre         String        @db.VarChar(100)
+  slug           String        @unique @db.VarChar(120)
+  tipoCategoria  TipoCategoria @map("tipo_categoria")
+  valorCategoria Int           @map("valor_categoria") @db.SmallInt
+  creadoEn       DateTime      @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  dueno   Usuario  @relation(fields: [duenoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  torneos Torneo[]
+
+  @@index([duenoId], map: "ix_circuitos_dueno")
+  @@map("circuitos")
+}
+
+model Complejo {
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  duenoId   String @map("dueno_id") @db.Uuid
+  nombre    String @db.VarChar(100)
+  direccion String @db.VarChar(200)
+
+  dueno   Usuario  @relation(fields: [duenoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  canchas Cancha[]
+  torneos Torneo[]
+
+  @@index([duenoId], map: "ix_complejos_dueno")
+  @@map("complejos")
+}
+
+model Cancha {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  complejoId String @map("complejo_id") @db.Uuid
+  nombre     String @db.VarChar(50)
+
+  complejo      Complejo       @relation(fields: [complejoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  torneoCanchas TorneoCancha[]
+  partidos      Partido[]
+
+  @@unique([complejoId, nombre])
+  @@map("canchas")
+}
+
+model Jugador {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  duenoId   String   @map("dueno_id") @db.Uuid
+  dni       String   @db.VarChar(9)
+  nombre    String   @db.VarChar(100)
+  apellido  String   @db.VarChar(100)
+  sexo      Sexo
+  categoria Int      @db.SmallInt
+  telefono  String   @db.VarChar(30)
+  creadoEn  DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  dueno            Usuario           @relation(fields: [duenoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cambiosCategoria CambioCategoria[]
+  parejas          ParejaJugador[]
+  puntajes         Puntaje[]
+
+  @@unique([duenoId, dni])
+  @@map("jugadores")
+}
+
+model CambioCategoria {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jugadorId         String   @map("jugador_id") @db.Uuid
+  categoriaAnterior Int      @map("categoria_anterior") @db.SmallInt
+  categoriaNueva    Int      @map("categoria_nueva") @db.SmallInt
+  cambiadaPor       String   @map("cambiada_por") @db.Uuid
+  cambiadaEn        DateTime @default(now()) @map("cambiada_en") @db.Timestamptz(6)
+
+  jugador Jugador @relation(fields: [jugadorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  autor   Usuario @relation(fields: [cambiadaPor], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([jugadorId], map: "ix_cambios_jugador")
+  @@map("cambios_categoria")
+}
+
+model Torneo {
+  id                  String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  circuitoId          String       @map("circuito_id") @db.Uuid
+  complejoId          String       @map("complejo_id") @db.Uuid
+  nombre              String       @db.VarChar(100)
+  tipo                TipoTorneo
+  estado              EstadoTorneo @default(BORRADOR)
+  cupoParejas         Int          @map("cupo_parejas") @db.SmallInt
+  inscripcionCierraEn DateTime     @map("inscripcion_cierra_en") @db.Timestamptz(6)
+  codigoPublico       String?      @unique @map("codigo_publico") @db.VarChar(20)
+  finalizadoEn        DateTime?    @map("finalizado_en") @db.Timestamptz(6)
+  creadoEn            DateTime     @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  circuito Circuito       @relation(fields: [circuitoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  complejo Complejo       @relation(fields: [complejoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  canchas  TorneoCancha[]
+  jornadas Jornada[]
+  banner   Banner?
+  zonas    Zona[]
+  parejas  Pareja[]
+  partidos Partido[]
+  puntajes Puntaje[]
+
+  @@index([circuitoId], map: "ix_torneos_circuito")
+  @@map("torneos")
+}
+
+model TorneoCancha {
+  torneoId String @map("torneo_id") @db.Uuid
+  canchaId String @map("cancha_id") @db.Uuid
+
+  torneo Torneo @relation(fields: [torneoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  cancha Cancha @relation(fields: [canchaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([torneoId, canchaId])
+  @@map("torneo_canchas")
+}
+
+model Jornada {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  torneoId String   @map("torneo_id") @db.Uuid
+  inicio   DateTime @db.Timestamptz(6)
+  fin      DateTime @db.Timestamptz(6)
+
+  torneo Torneo @relation(fields: [torneoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([torneoId, inicio])
+  @@map("jornadas")
+}
+
+model Banner {
+  torneoId String @id @map("torneo_id") @db.Uuid
+  id       String @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  imagen   Bytes
+
+  torneo Torneo @relation(fields: [torneoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("banners")
+}
+
+model Zona {
+  id       String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  torneoId String @map("torneo_id") @db.Uuid
+  letra    String @db.Char(1)
+
+  torneo   Torneo    @relation(fields: [torneoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  parejas  Pareja[]
+  partidos Partido[]
+
+  @@unique([torneoId, letra])
+  @@unique([id, torneoId])
+  @@map("zonas")
+}
+
+model Pareja {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  torneoId    String       @map("torneo_id") @db.Uuid
+  origen      OrigenPareja
+  estado      EstadoPareja
+  activa      Boolean      @default(true)
+  inscriptaEn DateTime     @default(now()) @map("inscripta_en") @db.Timestamptz(6)
+  sorteo      Int?
+  zonaId      String?      @map("zona_id") @db.Uuid
+  ordenEnZona Int?         @map("orden_en_zona") @db.SmallInt
+
+  torneo    Torneo          @relation(fields: [torneoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  zona      Zona?           @relation(fields: [zonaId, torneoId], references: [id, torneoId], onDelete: NoAction, onUpdate: NoAction)
+  jugadores ParejaJugador[]
+  partidos1 Partido[]       @relation("Pareja1")
+  partidos2 Partido[]       @relation("Pareja2")
+
+  @@unique([zonaId, ordenEnZona])
+  @@unique([id, torneoId])
+  @@unique([id, torneoId, activa])
+  @@index([torneoId, inscriptaEn], map: "ix_parejas_torneo")
+  @@map("parejas")
+}
+
+// El indice parcial ux_jugador_por_torneo (RN-08) solo existe en el SQL de la migracion.
+model ParejaJugador {
+  parejaId  String  @map("pareja_id") @db.Uuid
+  jugadorId String  @map("jugador_id") @db.Uuid
+  torneoId  String  @map("torneo_id") @db.Uuid
+  activa    Boolean @default(true)
+  posicion  Int     @db.SmallInt
+  pago      Boolean @default(false)
+
+  jugador Jugador @relation(fields: [jugadorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  pareja  Pareja  @relation(fields: [parejaId, torneoId, activa], references: [id, torneoId, activa], onDelete: NoAction, onUpdate: Cascade)
+
+  @@id([parejaId, jugadorId])
+  @@unique([parejaId, posicion])
+  @@map("pareja_jugadores")
+}
+
+model Partido {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  torneoId        String         @map("torneo_id") @db.Uuid
+  numero          Int            @db.SmallInt
+  zonaId          String?        @map("zona_id") @db.Uuid
+  ronda           RondaLlave?
+  pareja1Id       String?        @map("pareja1_id") @db.Uuid
+  pareja2Id       String?        @map("pareja2_id") @db.Uuid
+  canchaId        String?        @map("cancha_id") @db.Uuid
+  inicio          DateTime?      @db.Timestamptz(6)
+  resultado       TipoResultado?
+  ganador         Int?           @db.SmallInt
+  ganadorPasaAId  String?        @map("ganador_pasa_a") @db.Uuid
+  ganadorLado     Int?           @map("ganador_lado") @db.SmallInt
+  perdedorPasaAId String?        @map("perdedor_pasa_a") @db.Uuid
+  perdedorLado    Int?           @map("perdedor_lado") @db.SmallInt
+
+  torneo          Torneo       @relation(fields: [torneoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  zona            Zona?        @relation(fields: [zonaId, torneoId], references: [id, torneoId], onDelete: NoAction, onUpdate: NoAction)
+  pareja1         Pareja?      @relation("Pareja1", fields: [pareja1Id, torneoId], references: [id, torneoId], onDelete: NoAction, onUpdate: NoAction)
+  pareja2         Pareja?      @relation("Pareja2", fields: [pareja2Id, torneoId], references: [id, torneoId], onDelete: NoAction, onUpdate: NoAction)
+  cancha          Cancha?      @relation(fields: [canchaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  ganadorPasaA    Partido?     @relation("GanadorPasaA", fields: [ganadorPasaAId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  perdedorPasaA   Partido?     @relation("PerdedorPasaA", fields: [perdedorPasaAId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  recibenGanador  Partido[]    @relation("GanadorPasaA")
+  recibenPerdedor Partido[]    @relation("PerdedorPasaA")
+  sets            SetPartido[]
+
+  @@unique([torneoId, numero])
+  @@index([canchaId, inicio], map: "ix_partidos_cancha")
+  @@map("partidos")
+}
+
+// Se llama SetPartido para no pisar el Set de JavaScript.
+model SetPartido {
+  partidoId String @map("partido_id") @db.Uuid
+  numero    Int    @db.SmallInt
+  games1    Int    @db.SmallInt
+  games2    Int    @db.SmallInt
+
+  partido Partido @relation(fields: [partidoId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([partidoId, numero])
+  @@map("sets")
+}
+
+model Puntaje {
+  torneoId  String    @map("torneo_id") @db.Uuid
+  jugadorId String    @map("jugador_id") @db.Uuid
+  anio      Int       @db.SmallInt
+  instancia Instancia
+  puntos    Int       @db.SmallInt
+
+  torneo  Torneo  @relation(fields: [torneoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  jugador Jugador @relation(fields: [jugadorId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([torneoId, jugadorId])
+  @@index([jugadorId], map: "ix_puntajes_jugador")
+  @@map("puntajes")
+}
+
+// Vista de solo lectura (ADR-13); se crea en el SQL de la migracion.
+view Ranking {
+  circuitoId String     @map("circuito_id") @db.Uuid
+  tipo       TipoTorneo
+  anio       Int        @db.SmallInt
+  jugadorId  String     @map("jugador_id") @db.Uuid
+  puntos     Int
+  titulos    Int
+  finales    Int
+  puesto     Int
+
+  @@unique([circuitoId, tipo, anio, jugadorId])
+  @@map("ranking")
+}
+
+model Intento {
+  clave    String
+  ventana  DateTime @db.Timestamptz(6)
+  cantidad Int      @default(1)
+
+  @@id([clave, ventana])
+  @@map("intentos")
+}
