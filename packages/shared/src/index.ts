@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const respuestaSaludSchema = z.object({ estado: z.literal('ok') });
 export type RespuestaSalud = z.infer<typeof respuestaSaludSchema>;
 
+export * from './auth';
 export * from './errores';
 export * from './fechas';
 export * from './validacion';
