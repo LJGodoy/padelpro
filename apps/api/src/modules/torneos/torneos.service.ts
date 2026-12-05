@@ -9,6 +9,7 @@ import {
   type TorneoEdicion,
   type TorneoEntrada,
   type TorneoFiltro,
+  type TorneoPublico,
 } from '@padelpro/shared';
 import { ErrorApi } from '../../common/error-api';
 import { turnosYPartidos } from '../../reglas/turnos';
@@ -16,7 +17,22 @@ import { CircuitosService } from '../circuitos/circuitos.service';
 import { ComplejosService } from '../complejos/complejos.service';
 import { anchoJpeg } from './banner';
 import { antesDeEmpezar, controlarEdicion, estadoEfectivo, transicionar } from './estados';
-import { TorneosRepositorio, type CambiosTorneo, type TorneoFila } from './torneos.repositorio';
+import {
+  TorneosRepositorio,
+  type CambiosTorneo,
+  type TorneoFila,
+  type TorneoPublicoFila,
+} from './torneos.repositorio';
+
+// Lo que necesita la inscripción pública (P-06) para aplicar las reglas.
+export interface TorneoParaInscribir {
+  id: string;
+  duenoId: string;
+  tipo: Torneo['tipo'];
+  circuito: Pick<TorneoPublico['circuito'], 'tipoCategoria' | 'valorCategoria'>;
+  cupoParejas: number;
+  parejasConfirmadas: number;
+}
 
 const noEncontrado = (que = 'ese torneo'): ErrorApi =>
   new ErrorApi('NO_ENCONTRADO', `No encontramos ${que}.`);
@@ -174,6 +190,72 @@ export class TorneosService {
   async quitarBanner(duenoId: string, id: string): Promise<void> {
     await this.cargar(duenoId, id);
     await this.repo.quitarBanner(id);
+  }
+
+  // Portada pública (RF-09, RF-36). Sin datos de los inscriptos (EC-44).
+  async verPublico(codigo: string, ahora = new Date()): Promise<TorneoPublico> {
+    const f = await this.publico(codigo);
+    const otros = new Map(
+      f.canchas
+        .map((c) => c.cancha.complejo)
+        .filter((c) => c.id !== f.complejoId)
+        .map((c) => [c.id, { nombre: c.nombre, direccion: c.direccion }]),
+    );
+    return {
+      nombre: f.nombre,
+      tipo: f.tipo,
+      estado: estadoEfectivo(f, ahora),
+      circuito: {
+        nombre: f.circuito.nombre,
+        slug: f.circuito.slug,
+        tipoCategoria: f.circuito.tipoCategoria,
+        valorCategoria: f.circuito.valorCategoria,
+      },
+      complejo: f.complejo,
+      otrosComplejos: [...otros.values()].sort((a, b) => a.nombre.localeCompare(b.nombre)),
+      inscripcionCierraEn: aIsoArgentina(f.inscripcionCierraEn),
+      cupoParejas: f.cupoParejas,
+      parejasConfirmadas: f._count.parejas,
+      bannerId: f.banner?.id ?? null,
+      jornadas: f.jornadas.map((j) => ({
+        inicio: aIsoArgentina(j.inicio),
+        fin: aIsoArgentina(j.fin),
+      })),
+      fixture: null,
+    };
+  }
+
+  // RF-35 y ADR-06: el link solo inscribe con la inscripción abierta y antes de la fecha de cierre.
+  async paraInscribir(codigo: string, ahora = new Date()): Promise<TorneoParaInscribir> {
+    const f = await this.publico(codigo);
+    if (estadoEfectivo(f, ahora) !== 'INSCRIPCION_ABIERTA') {
+      throw new ErrorApi('INSCRIPCION_CERRADA', 'La inscripción de este torneo está cerrada.');
+    }
+    return {
+      id: f.id,
+      duenoId: f.circuito.duenoId,
+      tipo: f.tipo,
+      circuito: {
+        tipoCategoria: f.circuito.tipoCategoria,
+        valorCategoria: f.circuito.valorCategoria,
+      },
+      cupoParejas: f.cupoParejas,
+      parejasConfirmadas: f._count.parejas,
+    };
+  }
+
+  // Cualquier banner por su id: es al azar y el panel del dueño también lo muestra en borrador.
+  async verBanner(id: string): Promise<Uint8Array> {
+    const imagen = await this.repo.banner(id);
+    if (!imagen) throw noEncontrado('ese banner');
+    return imagen;
+  }
+
+  // Un borrador no tiene página pública (SDD P-12).
+  private async publico(codigo: string): Promise<TorneoPublicoFila> {
+    const f = await this.repo.porCodigo(codigo);
+    if (!f || f.estado === 'BORRADOR') throw noEncontrado();
+    return f;
   }
 
   private async circuitoIds(duenoId: string): Promise<string[]> {
