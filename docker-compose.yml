@@ -1,0 +1,23 @@
+# Base local de PadelPro. Arranque: docker compose up -d
+# Las bases padelpro (desarrollo) y padelpro_test (pruebas de integracion) se crean en el primer arranque.
+services:
+  db:
+    image: postgres:16
+    container_name: padelpro-db
+    environment:
+      POSTGRES_USER: padelpro
+      POSTGRES_PASSWORD: padelpro
+      POSTGRES_DB: padelpro
+    ports:
+      - '5440:5432'
+    volumes:
+      - padelpro_pgdata:/var/lib/postgresql/data
+      - ./apps/api/prisma/docker/01-crear-base-test.sql:/docker-entrypoint-initdb.d/01-crear-base-test.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U padelpro -d padelpro']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  padelpro_pgdata:
