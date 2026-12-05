@@ -1,0 +1,40 @@
+{
+  "name": "padelpro",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "postinstall": "pnpm build:shared && pnpm --filter @padelpro/api exec prisma generate",
+    "prepare": "husky",
+    "build:shared": "pnpm --filter @padelpro/shared build",
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "db:up": "docker compose up -d --wait",
+    "db:migrate": "pnpm --filter @padelpro/api db:migrate",
+    "typecheck": "pnpm build:shared && pnpm -r typecheck",
+    "lint": "eslint . --max-warnings 0",
+    "test:unit": "pnpm --filter @padelpro/api test:unit",
+    "test:web": "pnpm --filter @padelpro/web test",
+    "test:int": "pnpm --filter @padelpro/api test:int",
+    "build": "pnpm -r build",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test:unit && pnpm test:web && pnpm test:int && pnpm build"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,mjs}": [
+      "eslint --max-warnings 0",
+      "prettier --write"
+    ],
+    "*.{json,css,html,yml,yaml}": "prettier --write"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "19.8.1",
+    "@commitlint/config-conventional": "19.8.1",
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "husky": "9.1.7",
+    "lint-staged": "15.5.2",
+    "prettier": "3.10.2",
+    "typescript-eslint": "8.74.0"
+  }
+}

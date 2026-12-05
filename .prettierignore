@@ -1,0 +1,5 @@
+docs/
+graphify-out/
+dist
+node_modules
+pnpm-lock.yaml
