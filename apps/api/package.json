@@ -6,7 +6,7 @@
     "build": "nest build",
     "typecheck": "tsc --noEmit",
     "test:unit": "jest",
-    "test:int": "cross-env DATABASE_URL=postgresql://padelpro:padelpro@localhost:5440/padelpro_test DIRECT_URL=postgresql://padelpro:padelpro@localhost:5440/padelpro_test pnpm run test:int:correr",
+    "test:int": "cross-env DATABASE_URL=postgresql://padelpro:padelpro@localhost:5440/padelpro_test DATABASE_URL_UNPOOLED=postgresql://padelpro:padelpro@localhost:5440/padelpro_test pnpm run test:int:correr",
     "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate dev",
     "test:int:correr": "prisma migrate deploy && jest --config jest.int.config.json --runInBand"
   },
