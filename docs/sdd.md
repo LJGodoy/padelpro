@@ -54,7 +54,7 @@ Si dos documentos se contradicen, se aplica la regla EC-03. Para las reglas de n
 | Inscripciones por el link | 10 por hora por visitante |
 | Ingresos, registros y pedidos de recuperación | 10 cada 15 minutos por visitante |
 
-**Variables de entorno de la API:** DATABASE\_URL (conexión compartida), DIRECT\_URL (migraciones), JWT\_ACCESS\_SECRET, APP\_URL, GMAIL\_CLIENT\_ID, GMAIL\_CLIENT\_SECRET, GMAIL\_REFRESH\_TOKEN, MAIL\_FROM y SENTRY\_DSN. **De la web:** VITE\_SENTRY\_DSN.
+**Variables de entorno de la API:** DATABASE\_URL (conexión compartida), DATABASE\_URL\_UNPOOLED (migraciones, nombre que crea Neon), JWT\_ACCESS\_SECRET, APP\_URL, GMAIL\_CLIENT\_ID, GMAIL\_CLIENT\_SECRET, GMAIL\_REFRESH\_TOKEN, MAIL\_FROM y SENTRY\_DSN. **De la web:** VITE\_SENTRY\_DSN.
 
 ## **4\. Reglas de competencia en detalle**
 
