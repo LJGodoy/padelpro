@@ -26,6 +26,7 @@ export function iniciarSentry(): void {
   if (!dsn || Sentry.getClient()) return;
   Sentry.init({
     dsn,
+    environment: process.env.VERCEL_ENV ?? 'development',
     // El SDK ya no trae sendDefaultPii; dataCollection apaga cada categoría de datos personales.
     dataCollection: {
       userInfo: false,
