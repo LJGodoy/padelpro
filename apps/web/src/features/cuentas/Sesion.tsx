@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { alCambiarSesion, renovarSesion } from '../../api/cliente';
-import type { Usuario } from './esquemas';
+import type { Usuario } from '@padelpro/shared';
 
 // undefined: todavía no sabemos si hay sesión. null: no hay.
 const Contexto = createContext<Usuario | null | undefined>(undefined);

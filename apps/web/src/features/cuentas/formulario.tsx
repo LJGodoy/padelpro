@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
+import { mensajesZod, z } from '@padelpro/shared';
 import { ErrorApi } from '../../api/cliente';
+
+// Todos los formularios validan con esquemas de shared: sus mensajes salen en español de este mapa.
+z.setErrorMap(mensajesZod);
 
 export function Pantalla({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (

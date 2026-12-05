@@ -271,6 +271,8 @@ Publica el sistema vacío, para descubrir temprano cualquier problema.
 
 El dueño se registra, ingresa y recupera su contraseña.
 
+> **Desvío (5 de diciembre de 2026):** por decisión del dueño del proyecto, la recuperación de contraseña (POST /auth/recuperar, POST /auth/restablecer, el envío con Gmail y sus pantallas) queda fuera de esta entrega hasta que exista la cuenta de Gmail del sistema. El código terminado y probado está en la rama `p-03-recuperacion`.
+
 | Qué leer | Detalle |
 | :---- | :---- |
 | Requisitos y reglas | RF-01, RF-29 |

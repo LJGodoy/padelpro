@@ -1,13 +1,9 @@
 import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import {
   loginSchema,
-  recuperarSchema,
   registroSchema,
-  restablecerSchema,
   type Login,
-  type Recuperar,
   type Registro,
-  type Restablecer,
   type Sesion,
 } from '@padelpro/shared';
 import { ipDelVisitante } from '../../common/ip-visitante';
@@ -78,21 +74,6 @@ export class AuthController {
   async cerrar(@Req() req: Peticion, @Res({ passthrough: true }) res: Respuesta): Promise<void> {
     await this.auth.cerrar(req.cookies?.[COOKIE]);
     res.clearCookie(COOKIE, opcionesCookie());
-  }
-
-  @Post('recuperar')
-  @HttpCode(204)
-  async pedirRecuperacion(
-    @Body(new PipeZod(recuperarSchema)) datos: Recuperar,
-    @Req() req: Peticion,
-  ): Promise<void> {
-    await this.auth.pedirRecuperacion(datos.email, ipDelVisitante(req));
-  }
-
-  @Post('restablecer')
-  @HttpCode(204)
-  async restablecer(@Body(new PipeZod(restablecerSchema)) datos: Restablecer): Promise<void> {
-    await this.auth.restablecer(datos);
   }
 }
 

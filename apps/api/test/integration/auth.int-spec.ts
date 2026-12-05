@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Controller, Get, Logger, type INestApplication } from '@nestjs/common';
+import { Controller, Get, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { respuestaErrorSchema, sesionSchema } from '@padelpro/shared';
 import { PrismaClient } from '@prisma/client';
@@ -7,11 +7,9 @@ import { SignJWT } from 'jose';
 import { AppModule } from '../../src/app.module';
 import { configurarApp } from '../../src/common/configurar-app';
 import { UsuarioActual, type UsuarioSesion } from '../../src/common/sesion';
-import { CorreoService } from '../../src/modules/correo/correo.service';
 
-// Contra padelpro_test. Datos inventados. El correo se reemplaza por un doble que guarda los enlaces.
+// Contra padelpro_test. Datos inventados.
 process.env.JWT_ACCESS_SECRET = 'secreto-de-prueba';
-process.env.APP_URL = 'https://padelpro.test';
 
 @Controller('prueba-sesion')
 class PruebaSesionController {
@@ -22,7 +20,6 @@ class PruebaSesionController {
 }
 
 const prisma = new PrismaClient();
-const enviados: { destino: string; enlace: string }[] = [];
 let app: INestApplication;
 let base: string;
 
@@ -60,22 +57,12 @@ async function pedir(
 
 const codigo = (r: Resultado): string => respuestaErrorSchema.parse(r.cuerpo).error.code;
 const registrar = (): Promise<Resultado> => pedir('/auth/registro', { cuerpo: datosDueno });
-const tokenDelEnlace = (): string =>
-  new URL(enviados[enviados.length - 1].enlace).searchParams.get('token')!;
 
 beforeAll(async () => {
   const modulo = await Test.createTestingModule({
     imports: [AppModule],
     controllers: [PruebaSesionController],
-  })
-    .overrideProvider(CorreoService)
-    .useValue({
-      enviarRecuperacion: (destino: string, enlace: string) => {
-        enviados.push({ destino, enlace });
-        return Promise.resolve();
-      },
-    })
-    .compile();
+  }).compile();
   app = modulo.createNestApplication();
   configurarApp(app);
   await app.listen(0);
@@ -83,7 +70,6 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  enviados.length = 0;
   await prisma.$executeRawUnsafe('TRUNCATE usuarios CASCADE');
   await prisma.$executeRawUnsafe('TRUNCATE intentos');
 });
@@ -254,98 +240,6 @@ describe('POST /auth/logout', () => {
 
   it('sin cookie también responde 204', async () => {
     expect((await pedir('/auth/logout')).status).toBe(204);
-  });
-});
-
-describe('POST /auth/recuperar', () => {
-  it('pedir la recuperación responde igual exista o no el mail', async () => {
-    await registrar();
-    const existe = await pedir('/auth/recuperar', { cuerpo: { email: datosDueno.email } });
-    const noExiste = await pedir('/auth/recuperar', { cuerpo: { email: 'nadie@ejemplo.test' } });
-    expect(existe.status).toBe(204);
-    expect(noExiste.status).toBe(204);
-    expect(existe.cuerpo).toBeUndefined();
-    expect(noExiste.cuerpo).toBeUndefined();
-    expect(existe.setCookie).toEqual(noExiste.setCookie);
-    // Solo se manda un mail: al que existe.
-    expect(enviados).toHaveLength(1);
-    expect(enviados[0].destino).toBe(datosDueno.email);
-    expect(enviados[0].enlace).toMatch(/^https:\/\/padelpro\.test\/restablecer\?token=[\w-]{43}$/);
-  });
-
-  it('si el envío falla responde igual y registra el error sin el mail (EC-45)', async () => {
-    await registrar();
-    const errores = jest.spyOn(Logger.prototype, 'error').mockImplementation();
-    const correo = app.get(CorreoService);
-    const original = correo.enviarRecuperacion;
-    correo.enviarRecuperacion = () => Promise.reject(new Error('Gmail caído'));
-    try {
-      const r = await pedir('/auth/recuperar', { cuerpo: { email: datosDueno.email } });
-      expect(r.status).toBe(204);
-      expect(errores).toHaveBeenCalled();
-      expect(JSON.stringify(errores.mock.calls)).not.toContain('ejemplo.test');
-    } finally {
-      correo.enviarRecuperacion = original;
-      errores.mockRestore();
-    }
-  });
-
-  it('EC-47: el enlace se guarda solo como huella y vence en una hora', async () => {
-    await registrar();
-    const antes = Date.now();
-    await pedir('/auth/recuperar', { cuerpo: { email: datosDueno.email } });
-    const [fila] = await prisma.tokenRecuperacion.findMany();
-    expect(fila.tokenHash).toBe(createHash('sha256').update(tokenDelEnlace()).digest('hex'));
-    expect(fila.venceEn.getTime() - antes).toBeGreaterThanOrEqual(60 * 60_000);
-    expect(fila.venceEn.getTime() - antes).toBeLessThan(61 * 60_000);
-  });
-});
-
-describe('POST /auth/restablecer', () => {
-  async function pedirEnlace(): Promise<string> {
-    await pedir('/auth/recuperar', { cuerpo: { email: datosDueno.email } });
-    return tokenDelEnlace();
-  }
-
-  it('guarda la contraseña nueva y cierra las demás sesiones', async () => {
-    const { cookie } = await registrar();
-    const token = await pedirEnlace();
-    const r = await pedir('/auth/restablecer', { cuerpo: { token, password: 'clave-nueva-2' } });
-    expect(r.status).toBe(204);
-
-    expect((await pedir('/auth/refresh', { cookie })).status).toBe(401);
-    const vieja = await pedir('/auth/login', {
-      cuerpo: { email: datosDueno.email, password: datosDueno.password },
-    });
-    expect(vieja.status).toBe(401);
-    const nueva = await pedir('/auth/login', {
-      cuerpo: { email: datosDueno.email, password: 'clave-nueva-2' },
-    });
-    expect(nueva.status).toBe(200);
-  });
-
-  it('un enlace ya usado responde ENLACE_VENCIDO', async () => {
-    await registrar();
-    const token = await pedirEnlace();
-    await pedir('/auth/restablecer', { cuerpo: { token, password: 'clave-nueva-2' } });
-    const r = await pedir('/auth/restablecer', { cuerpo: { token, password: 'clave-nueva-3' } });
-    expect(r.status).toBe(410);
-    expect(codigo(r)).toBe('ENLACE_VENCIDO');
-  });
-
-  it('un enlace vencido o inventado responde ENLACE_VENCIDO', async () => {
-    await registrar();
-    const token = await pedirEnlace();
-    await prisma.tokenRecuperacion.updateMany({ data: { venceEn: new Date(Date.now() - 1000) } });
-    const vencido = await pedir('/auth/restablecer', {
-      cuerpo: { token, password: 'clave-nueva-2' },
-    });
-    expect(vencido.status).toBe(410);
-    expect(codigo(vencido)).toBe('ENLACE_VENCIDO');
-    const inventado = await pedir('/auth/restablecer', {
-      cuerpo: { token: 'inventado', password: 'clave-nueva-2' },
-    });
-    expect(inventado.status).toBe(410);
   });
 });
 

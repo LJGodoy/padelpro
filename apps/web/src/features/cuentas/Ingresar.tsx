@@ -1,4 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { loginSchema } from '@padelpro/shared';
+import type { Login } from '@padelpro/shared';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router';
@@ -6,8 +8,6 @@ import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import type { ErrorApi } from '../../api/cliente';
 import { iniciarSesion } from './api';
-import { loginSchema } from './esquemas';
-import type { DatosLogin } from './esquemas';
 import { AvisoError, Enlace, Pantalla, errorDeEnvio } from './formulario';
 
 export function Ingresar() {
@@ -19,7 +19,7 @@ export function Ingresar() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<DatosLogin>({ resolver: zodResolver(loginSchema) });
+  } = useForm<Login>({ resolver: zodResolver(loginSchema) });
 
   const enviar = handleSubmit(async (datos) => {
     setErrorApi(null);
@@ -54,7 +54,6 @@ export function Ingresar() {
         </Boton>
       </form>
       <nav className="mt-4 grid justify-items-start">
-        <Enlace to="/recuperar">Olvidé mi contraseña</Enlace>
         <Enlace to="/registro">Crear una cuenta</Enlace>
       </nav>
     </Pantalla>

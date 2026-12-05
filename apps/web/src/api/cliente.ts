@@ -1,19 +1,7 @@
-import { z } from 'zod';
-import type { CodigoError, DetalleError } from '@padelpro/shared';
-import { sesionSchema } from '../features/cuentas/esquemas';
-import type { Sesion } from '../features/cuentas/esquemas';
+import { respuestaErrorSchema, sesionSchema } from '@padelpro/shared';
+import type { CodigoError, DetalleError, Sesion } from '@padelpro/shared';
 
 const BASE = '/api/v1';
-
-// shortcut: forma del error copiada de shared (respuestaErrorSchema); el dist CommonJS de shared no se puede importar como valor
-// desde Vite (build: "is not exported"). Usar el de shared cuando compile a ESM.
-const respuestaErrorSchema = z.object({
-  error: z.object({
-    code: z.string(),
-    message: z.string(),
-    details: z.array(z.object({ field: z.string(), message: z.string() })),
-  }),
-});
 
 /** Error de la API en el formato del contrato, o SIN_CONEXION si el pedido ni llegó. */
 export class ErrorApi extends Error {

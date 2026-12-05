@@ -11,6 +11,10 @@ export const mensajesZod: z.ZodErrorMap = (issue, ctx) => {
           issue.received === 'undefined' ? 'Es obligatorio.' : 'El dato no es del tipo esperado.',
       };
     case z.ZodIssueCode.too_small:
+      // Un texto o lista con mínimo 1 es un campo obligatorio, no "al menos 1 caracteres".
+      if (issue.minimum === 1 && (issue.type === 'string' || issue.type === 'array')) {
+        return { message: 'Es obligatorio.' };
+      }
       return {
         message:
           issue.type === 'string' || issue.type === 'array'

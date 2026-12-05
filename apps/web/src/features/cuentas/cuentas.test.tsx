@@ -56,8 +56,8 @@ it('ingresar valida los campos sin llamar a la API', async () => {
   abrir('/ingresar');
   await screen.findByRole('heading', { name: 'Ingresar' });
   fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
-  expect(await screen.findByText('Ingresá tu mail.')).toBeInTheDocument();
-  expect(screen.getByText('Ingresá tu contraseña.')).toBeInTheDocument();
+  expect(await screen.findByText('Ingresá un mail válido.')).toBeInTheDocument();
+  expect(screen.getByText('Es obligatorio.')).toBeInTheDocument();
   expect(screen.getByLabelText('Mail')).toHaveFocus();
   expect(api).toHaveBeenCalledTimes(1); // solo el refresh inicial
 });
@@ -100,8 +100,7 @@ it('registro valida nombre, mail y contraseña corta', async () => {
   escribir('Mail', 'no-es-un-mail');
   escribir(/Contraseña/, '1234');
   fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
-  expect(await screen.findByText('Ingresá tu nombre.')).toBeInTheDocument();
-  expect(screen.getByText('Ingresá tu apellido.')).toBeInTheDocument();
+  expect(await screen.findAllByText('Es obligatorio.')).toHaveLength(2); // nombre y apellido
   expect(screen.getByText(/mail válido/)).toBeInTheDocument();
   expect(screen.getByText(/al menos 8 caracteres/)).toBeInTheDocument();
 });
@@ -140,67 +139,5 @@ it('registro con un mail en uso avisa y ofrece ingresar', async () => {
   expect(screen.getByRole('link', { name: 'Ingresar con ese mail' })).toHaveAttribute(
     'href',
     '/ingresar',
-  );
-});
-
-it.each([['existe@ejemplo.com'], ['noexiste@ejemplo.com']])(
-  'recuperar muestra siempre el mismo mensaje (%s)',
-  async (mail) => {
-    simularApi({ ...sinSesion, 'POST /auth/recuperar': () => json(204) });
-    abrir('/recuperar');
-    await screen.findByRole('heading', { name: 'Recuperar contraseña' });
-    escribir('Mail', mail);
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Si ese mail tiene una cuenta, te enviamos un enlace',
-    );
-  },
-);
-
-it('recuperar valida el mail', async () => {
-  simularApi(sinSesion);
-  abrir('/recuperar');
-  await screen.findByRole('heading', { name: 'Recuperar contraseña' });
-  fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }));
-  expect(await screen.findByText('Ingresá tu mail.')).toBeInTheDocument();
-});
-
-it('restablecer sin token pide otro enlace', async () => {
-  simularApi(sinSesion);
-  abrir('/restablecer');
-  expect(await screen.findByText(/enlace no es válido/)).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Pedir otro enlace' })).toBeInTheDocument();
-});
-
-it('restablecer valida la contraseña y envía el token del enlace', async () => {
-  const api = simularApi({ ...sinSesion, 'POST /auth/restablecer': () => json(204) });
-  abrir('/restablecer?token=abc123');
-  await screen.findByRole('heading', { name: 'Contraseña nueva' });
-  escribir(/Contraseña nueva/, 'corta');
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
-  expect(await screen.findByText(/al menos 8 caracteres/)).toBeInTheDocument();
-  escribir(/Contraseña nueva/, 'una-clave-larga');
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
-  expect(await screen.findByText(/guardamos tu contraseña nueva/)).toBeInTheDocument();
-  expect(cuerpoDe(api, 'POST /auth/restablecer')).toEqual({
-    token: 'abc123',
-    password: 'una-clave-larga',
-  });
-});
-
-it('restablecer con un enlace vencido ofrece pedir otro', async () => {
-  simularApi({
-    ...sinSesion,
-    'POST /auth/restablecer': () =>
-      errorApi(410, 'ENLACE_VENCIDO', 'El enlace venció o ya se usó.'),
-  });
-  abrir('/restablecer?token=viejo');
-  await screen.findByRole('heading', { name: 'Contraseña nueva' });
-  escribir(/Contraseña nueva/, 'una-clave-larga');
-  fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
-  expect(await screen.findByText('El enlace venció o ya se usó.')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Pedir otro enlace' })).toHaveAttribute(
-    'href',
-    '/recuperar',
   );
 });

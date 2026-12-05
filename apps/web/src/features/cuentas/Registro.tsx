@@ -1,4 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { registroSchema } from '@padelpro/shared';
+import type { Registro as DatosRegistro } from '@padelpro/shared';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
@@ -6,8 +8,6 @@ import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import type { ErrorApi } from '../../api/cliente';
 import { registrar } from './api';
-import { registroSchema } from './esquemas';
-import type { DatosRegistro } from './esquemas';
 import { AvisoError, Enlace, Pantalla, errorDeEnvio } from './formulario';
 
 export function Registro() {

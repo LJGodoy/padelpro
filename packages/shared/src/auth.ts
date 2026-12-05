@@ -15,12 +15,6 @@ export type Registro = z.infer<typeof registroSchema>;
 export const loginSchema = z.object({ email, password: z.string().min(1) });
 export type Login = z.infer<typeof loginSchema>;
 
-export const recuperarSchema = z.object({ email });
-export type Recuperar = z.infer<typeof recuperarSchema>;
-
-export const restablecerSchema = z.object({ token: z.string().min(1), password: passwordNueva });
-export type Restablecer = z.infer<typeof restablecerSchema>;
-
 export const usuarioSchema = z.object({
   id: z.string().uuid(),
   rol: z.enum(['DUENO', 'ADMIN']),
