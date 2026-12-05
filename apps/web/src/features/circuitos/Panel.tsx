@@ -53,6 +53,7 @@ export function Panel() {
                 <p className="mt-1 break-all text-aclaracion text-secundario">
                   Dirección pública: {window.location.origin}/c/{c.slug}
                 </p>
+                <Enlace to={`/circuitos/${c.id}`}>Torneos de {c.nombre}</Enlace>
                 {abierto === c.id ? (
                   <div className="mt-3">
                     <FormNombre

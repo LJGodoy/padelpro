@@ -11,6 +11,8 @@ interface Props {
   onConfirmar: () => void;
   onCancelar: () => void;
   enviando?: boolean;
+  /** "peligro" (rojo) por defecto: usá "principal" si lo que se confirma no destruye nada. */
+  variante?: 'peligro' | 'principal';
 }
 
 export function Dialogo({
@@ -21,6 +23,7 @@ export function Dialogo({
   onConfirmar,
   onCancelar,
   enviando = false,
+  variante = 'peligro',
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
@@ -50,7 +53,7 @@ export function Dialogo({
         <Boton variante="secundario" autoFocus disabled={enviando} onClick={onCancelar}>
           Cancelar
         </Boton>
-        <Boton variante="peligro" enviando={enviando} onClick={onConfirmar}>
+        <Boton variante={variante} enviando={enviando} onClick={onConfirmar}>
           {textoConfirmar}
         </Boton>
       </div>

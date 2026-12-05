@@ -51,10 +51,14 @@ async function enviar(ruta: string, metodo: string, cuerpo?: unknown): Promise<R
       method: metodo,
       credentials: 'include',
       headers: {
-        ...(cuerpo === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(cuerpo === undefined
+          ? {}
+          : { 'Content-Type': cuerpo instanceof Blob ? cuerpo.type : 'application/json' }),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      // Un Blob (el banner) va como bytes; lo demás, como JSON.
+      body:
+        cuerpo instanceof Blob ? cuerpo : cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
     });
   } catch {
     throw new ErrorApi(

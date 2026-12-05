@@ -6,5 +6,6 @@ import { ComplejosService } from './complejos.service';
 @Module({
   controllers: [ComplejosController],
   providers: [ComplejosService, ComplejosRepositorio],
+  exports: [ComplejosService],
 })
 export class ComplejosModule {}

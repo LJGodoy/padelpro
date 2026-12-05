@@ -69,6 +69,13 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | POST /torneos/{id}/finalizar | El dueño confirma el cierre. Necesita todos los resultados. Suma los puntos al ranking. | RF-26, RF-35 |
 | POST /torneos/{id}/cancelar | Cancela el torneo. Nadie suma puntos. | RF-35 |
 
+> **Precisiones de P-05 (5 de diciembre de 2026):**
+>
+> * La fecha de cierre de la inscripción se cambia con PATCH solo en borrador o con la inscripción abierta. Con la inscripción cerrada, se cambia reabriéndola con POST /torneos/{id}/abrir-inscripcion, para no saltear los cambios de estado.
+> * La fecha de cierre tiene que ser futura al crear el torneo, al cambiarla y al abrir la inscripción.
+> * POST /torneos/{id}/abrir-inscripcion necesita un cuerpo, aunque sea `{}`.
+> * Un banner rechazado (no es JPEG, pesa más de 500 KB o mide más de 1080 píxeles de ancho) responde 400 VALIDACION con el campo `banner`.
+
 ### **2.6 Inscriptos y pagos**
 
 | Operación | Qué hace | Requisitos |

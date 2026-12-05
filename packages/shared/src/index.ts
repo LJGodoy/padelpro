@@ -7,6 +7,7 @@ export * from './auth';
 export * from './circuitos';
 export * from './errores';
 export * from './fechas';
+export * from './torneos';
 export * from './validacion';
 // Los esquemas de la API usan este z: así api y shared comparten una sola copia de Zod.
 export { z } from 'zod';
