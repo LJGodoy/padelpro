@@ -16,6 +16,7 @@
     "@nestjs/platform-express": "11.2.12",
     "@padelpro/shared": "workspace:*",
     "@prisma/client": "6.19.3",
+    "@sentry/nestjs": "11.23.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"
   },

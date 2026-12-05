@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { RespuestaError } from '@padelpro/shared';
 import { ErrorApi } from './error-api';
+import { informarError } from './sentry';
 
 // Tipos mínimos de express: no se instala @types/express por dos campos.
 interface Peticion {
@@ -33,9 +34,12 @@ function aRespuesta(error: unknown): { status: number; cuerpo: RespuestaError } 
 export class FiltroErrores implements ExceptionFilter {
   private readonly logger = new Logger(FiltroErrores.name);
 
-  catch(error: unknown, host: ArgumentsHost): void {
+  async catch(error: unknown, host: ArgumentsHost): Promise<void> {
     const { status, cuerpo } = aRespuesta(error);
-    if (cuerpo.error.code === 'ERROR_INTERNO') this.registrar(error, host);
+    if (cuerpo.error.code === 'ERROR_INTERNO') {
+      this.registrar(error, host);
+      await informarError(error);
+    }
     host.switchToHttp().getResponse<Respuesta>().status(status).json(cuerpo);
   }
 
