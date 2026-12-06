@@ -109,6 +109,15 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | POST /publico/torneos/{codigo}/buscar-jugador | Busca un DNI en el listado del dueño. Devuelve el nombre y la inicial del apellido. | RF-12 |
 | POST /publico/torneos/{codigo}/parejas | Inscribe una pareja, que queda anotada y sin confirmar. | RF-10, RF-13, RF-15 |
 
+> **Precisiones de P-06 (5 de diciembre de 2026):**
+>
+> * Las rutas públicas de un torneo en borrador responden 404 NO\_ENCONTRADO, igual que un código inexistente.
+> * GET /publico/banners/{id} se sirve con caché inmutable de un año, porque cada imagen nueva tiene otro id.
+> * POST buscar-jugador con un DNI que no está en el listado responde 404 NO\_ENCONTRADO con el detalle en el campo `dni`. Sin ese detalle, lo que no existe es el torneo.
+> * POST parejas responde `listaDeEspera: true` si el cupo ya estaba completo.
+> * POST parejas con "Ya jugué" y un DNI que no está en el listado responde 400 VALIDACION en el campo `jugadores.N.dni`.
+> * Los detalles de los errores van en estos campos: DNI\_EN\_LISTADO en `jugadores.N.dni`; JUGADOR\_YA\_INSCRIPTO y NO\_CUMPLE\_REGLAS en `jugadores.N` si es un jugador, o en `jugadores` si es la pareja.
+
 ### **2.9 Sistema**
 
 | Operación | Qué hace | Requisitos |

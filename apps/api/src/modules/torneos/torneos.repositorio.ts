@@ -20,6 +20,22 @@ const campos = {
 } satisfies Prisma.TorneoSelect;
 export type TorneoFila = Prisma.TorneoGetPayload<{ select: typeof campos }>;
 
+const camposPublicos = {
+  ...campos,
+  circuito: {
+    select: { nombre: true, slug: true, tipoCategoria: true, valorCategoria: true, duenoId: true },
+  },
+  complejo: { select: { nombre: true, direccion: true } },
+  canchas: {
+    select: {
+      canchaId: true,
+      cancha: { select: { complejo: { select: { id: true, nombre: true, direccion: true } } } },
+    },
+    orderBy: { canchaId: 'asc' },
+  },
+} satisfies Prisma.TorneoSelect;
+export type TorneoPublicoFila = Prisma.TorneoGetPayload<{ select: typeof camposPublicos }>;
+
 interface Franja {
   inicio: Date;
   fin: Date;
@@ -43,6 +59,16 @@ export class TorneosRepositorio {
       orderBy: [{ creadoEn: 'desc' }, { id: 'asc' }],
       select: campos,
     });
+  }
+
+  // Sin filtro de dueño: el código público es la llave de las páginas públicas.
+  porCodigo(codigoPublico: string): Promise<TorneoPublicoFila | null> {
+    return this.prisma.torneo.findUnique({ where: { codigoPublico }, select: camposPublicos });
+  }
+
+  async banner(id: string): Promise<Uint8Array | null> {
+    const fila = await this.prisma.banner.findUnique({ where: { id }, select: { imagen: true } });
+    return fila?.imagen ?? null;
   }
 
   async crear(

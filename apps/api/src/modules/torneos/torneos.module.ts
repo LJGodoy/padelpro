@@ -9,5 +9,6 @@ import { TorneosService } from './torneos.service';
   imports: [CircuitosModule, ComplejosModule],
   controllers: [TorneosController],
   providers: [TorneosService, TorneosRepositorio],
+  exports: [TorneosService],
 })
 export class TorneosModule {}

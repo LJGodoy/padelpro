@@ -6,7 +6,9 @@ import { Panel } from './features/circuitos/Panel';
 import { Inicio } from './features/cuentas/Inicio';
 import { Ingresar } from './features/cuentas/Ingresar';
 import { Registro } from './features/cuentas/Registro';
-import { RutaPrivada, SesionProvider } from './features/cuentas/Sesion';
+import { ConSesion, RutaPrivada } from './features/cuentas/Sesion';
+import { Inscripcion } from './features/publico/Inscripcion';
+import { Portada } from './features/publico/Portada';
 import { DetalleTorneo } from './features/torneos/DetalleTorneo';
 import { ListaTorneos } from './features/torneos/ListaTorneos';
 import { NuevoTorneo } from './features/torneos/NuevoTorneo';
@@ -19,8 +21,10 @@ export function App() {
   );
   return (
     <QueryClientProvider client={cliente}>
-      <SesionProvider>
-        <Routes>
+      <Routes>
+        <Route path="/t/:codigo" element={<Portada />} />
+        <Route path="/t/:codigo/inscripcion" element={<Inscripcion />} />
+        <Route element={<ConSesion />}>
           <Route path="/" element={<Inicio />} />
           <Route path="/ingresar" element={<Ingresar />} />
           <Route path="/registro" element={<Registro />} />
@@ -31,8 +35,8 @@ export function App() {
             <Route path="/torneos/nuevo" element={<NuevoTorneo />} />
             <Route path="/torneos/:id" element={<DetalleTorneo />} />
           </Route>
-        </Routes>
-      </SesionProvider>
+        </Route>
+      </Routes>
     </QueryClientProvider>
   );
 }
