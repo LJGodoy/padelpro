@@ -1,6 +1,7 @@
 import { estadosTorneo, type EstadoTorneo } from '@padelpro/shared';
 import { ErrorApi } from '../../common/error-api';
 import {
+  controlarAntesDeEmpezar,
   controlarEdicion,
   estadoEfectivo,
   transicionar,
@@ -74,6 +75,15 @@ describe('máquina de estados del torneo', () => {
     ).toBe(undefined);
     for (const estado of ['EN_JUEGO', 'FINALIZADO', 'CANCELADO'] as const) {
       expect(codigoDe(() => controlarEdicion(estado, ['nombre']))).toBe('ESTADO_INVALIDO');
+    }
+  });
+
+  it('RF-16: las parejas se confirman hasta que empieza el torneo', () => {
+    for (const estado of estadosTorneo) {
+      const empezo = ['EN_JUEGO', 'FINALIZADO', 'CANCELADO'].includes(estado);
+      expect(codigoDe(() => controlarAntesDeEmpezar(estado))).toBe(
+        empezo ? 'ESTADO_INVALIDO' : undefined,
+      );
     }
   });
 });

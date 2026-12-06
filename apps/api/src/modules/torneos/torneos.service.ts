@@ -16,7 +16,13 @@ import { turnosYPartidos } from '../../reglas/turnos';
 import { CircuitosService } from '../circuitos/circuitos.service';
 import { ComplejosService } from '../complejos/complejos.service';
 import { anchoJpeg } from './banner';
-import { antesDeEmpezar, controlarEdicion, estadoEfectivo, transicionar } from './estados';
+import {
+  antesDeEmpezar,
+  controlarAntesDeEmpezar,
+  controlarEdicion,
+  estadoEfectivo,
+  transicionar,
+} from './estados';
 import {
   TorneosRepositorio,
   type CambiosTorneo,
@@ -171,6 +177,28 @@ export class TorneosService {
       };
     });
     return this.ver(duenoId, id, ahora);
+  }
+
+  // RF-31 y CU-11: cierra antes de la fecha. Las parejas no cambian y se siguen confirmando (P-07).
+  async cerrarInscripcion(duenoId: string, id: string, ahora = new Date()): Promise<Torneo> {
+    await this.cargar(duenoId, id);
+    await this.repo.editar(id, (actual) => ({
+      datos: { estado: transicionar(estadoEfectivo(actual, ahora), 'cerrarInscripcion') },
+    }));
+    return this.ver(duenoId, id, ahora);
+  }
+
+  // Para los otros módulos (EC-15, EC-25): el torneo es de un circuito del dueño.
+  async esDelDueno(duenoId: string, id: string): Promise<boolean> {
+    return (await this.repo.buscar(await this.circuitoIds(duenoId), { id })).length > 0;
+  }
+
+  // Para la confirmación de parejas, que lee el torneo bloqueado (ADR-06, ADR-11).
+  controlarAntesDeEmpezar(
+    t: Pick<Torneo, 'estado'> & { inscripcionCierraEn: Date },
+    ahora: Date,
+  ): void {
+    controlarAntesDeEmpezar(estadoEfectivo(t, ahora));
   }
 
   // RF-36: se puede cambiar o quitar en cualquier estado. imagen es null si pasó el tamaño máximo.

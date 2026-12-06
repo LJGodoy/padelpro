@@ -66,3 +66,8 @@ export function transicionar(estado: EstadoTorneo, transicion: Transicion): Esta
 export function controlarEdicion(estado: EstadoTorneo, campos: (keyof TorneoEdicion)[]): void {
   if (campos.some((c) => !editableEn[c].includes(estado))) throw estadoInvalido(estado);
 }
+
+// RF-16: las parejas se confirman y se desmarcan hasta que empieza el torneo.
+export function controlarAntesDeEmpezar(estado: EstadoTorneo): void {
+  if (!antesDeEmpezar.includes(estado)) throw estadoInvalido(estado);
+}
