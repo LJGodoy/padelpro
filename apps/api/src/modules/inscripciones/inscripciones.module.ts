@@ -8,5 +8,6 @@ import { InscripcionesService } from './inscripciones.service';
   imports: [TorneosModule],
   controllers: [InscripcionesController],
   providers: [InscripcionesService, InscripcionesRepositorio],
+  exports: [InscripcionesService],
 })
 export class InscripcionesModule {}

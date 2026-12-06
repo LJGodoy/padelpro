@@ -22,3 +22,16 @@ export function estadoConfirmado(
   }
   return 'CONFIRMADA';
 }
+
+// CU-09: la pareja cargada a mano queda confirmada si hay lugar; si no, anotada al final (RF-30).
+export const estadoCargada = (libres: number): EstadoPareja =>
+  libres > 0 ? 'CONFIRMADA' : 'ANOTADA';
+
+// RF-18 y CU-10: antes de empezar, la baja anula la pareja y libera su lugar. Repetirla no cambia
+// nada (EC-28). La baja con W.O. (RETIRADA) es de P-11.
+export function estadoDeBaja(actual: EstadoPareja): EstadoPareja {
+  if (actual === 'RETIRADA') {
+    throw new ErrorApi('ESTADO_INVALIDO', 'Esta pareja ya no está anotada en el torneo.');
+  }
+  return 'ANULADA';
+}

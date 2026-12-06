@@ -103,4 +103,13 @@ export class TorneosController {
   ): Promise<Torneo> {
     return this.torneos.cerrarInscripcion(usuario.id, id);
   }
+
+  @Post(':id/cancelar')
+  @HttpCode(200)
+  cancelar(
+    @UsuarioActual() usuario: UsuarioSesion,
+    @Param('id', idSchema) id: string,
+  ): Promise<Torneo> {
+    return this.torneos.cancelar(usuario.id, id);
+  }
 }

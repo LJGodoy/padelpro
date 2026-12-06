@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ComunModule } from './common/comun.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CircuitosModule } from './modules/circuitos/circuitos.module';
 import { ComplejosModule } from './modules/complejos/complejos.module';
 import { InscripcionesModule } from './modules/inscripciones/inscripciones.module';
+import { JugadoresModule } from './modules/jugadores/jugadores.module';
 import { ParejasModule } from './modules/parejas/parejas.module';
 import { SistemaModule } from './modules/sistema/sistema.module';
 import { TorneosModule } from './modules/torneos/torneos.module';
@@ -12,8 +14,10 @@ import { TorneosModule } from './modules/torneos/torneos.module';
   imports: [
     ComunModule,
     AuthModule,
+    AdminModule,
     CircuitosModule,
     ComplejosModule,
+    JugadoresModule,
     TorneosModule,
     InscripcionesModule,
     ParejasModule,

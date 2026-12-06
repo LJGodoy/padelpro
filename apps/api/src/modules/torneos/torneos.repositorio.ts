@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import type { EstadoTorneo } from '@padelpro/shared';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma.service';
 
@@ -113,6 +114,17 @@ export class TorneosRepositorio {
         });
         await tx.zona.deleteMany({ where: { torneoId: id } });
       }
+    });
+  }
+
+  // RF-29: al suspender al dueño se cierran sus inscripciones abiertas (CU-17).
+  async cerrarInscripciones(
+    circuitoIds: string[],
+    { desde, hacia }: { desde: readonly EstadoTorneo[]; hacia: EstadoTorneo },
+  ): Promise<void> {
+    await this.prisma.torneo.updateMany({
+      where: { circuitoId: { in: circuitoIds }, estado: { in: [...desde] } },
+      data: { estado: hacia },
     });
   }
 
