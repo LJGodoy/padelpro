@@ -8,6 +8,7 @@ import { Inicio } from './features/cuentas/Inicio';
 import { Ingresar } from './features/cuentas/Ingresar';
 import { Registro } from './features/cuentas/Registro';
 import { ConSesion, RutaPrivada } from './features/cuentas/Sesion';
+import { Fixture } from './features/fixture/Fixture';
 import { Inscriptos } from './features/inscriptos/Inscriptos';
 import { Jugadores } from './features/jugadores/Jugadores';
 import { Inscripcion } from './features/publico/Inscripcion';
@@ -40,6 +41,7 @@ export function App() {
             <Route path="/torneos/nuevo" element={<NuevoTorneo />} />
             <Route path="/torneos/:id" element={<DetalleTorneo />} />
             <Route path="/torneos/:id/inscriptos" element={<Inscriptos />} />
+            <Route path="/torneos/:id/fixture" element={<Fixture />} />
           </Route>
         </Route>
       </Routes>
