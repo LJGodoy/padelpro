@@ -24,7 +24,8 @@ export interface TorneoParaTurnos {
 
 const seSuperponen = (a: Franja, b: Franja): boolean => a.inicio < b.fin && b.inicio < a.fin;
 
-const compartenTurnos = (a: TorneoParaTurnos, b: TorneoParaTurnos): boolean =>
+type ConTurnos = Omit<TorneoParaTurnos, 'parejas'>;
+const compartenTurnos = (a: ConTurnos, b: ConTurnos): boolean =>
   a.canchaIds.some((c) => b.canchaIds.includes(c)) &&
   a.jornadas.some((x) => b.jornadas.some((y) => seSuperponen(x, y)));
 
@@ -32,18 +33,28 @@ const compartenTurnos = (a: TorneoParaTurnos, b: TorneoParaTurnos): boolean =>
 const turnosEn = (f: Franja): number =>
   Math.floor((f.fin.getTime() - f.inicio.getTime()) / (MINUTOS_POR_PARTIDO * 60_000));
 
-// SDD P-05 y RF-37: suma los partidos del torneo y de los que comparten con él canchas en horarios
-// superpuestos (en forma directa o a través de otro), y cuenta cada turno una vez.
-export function turnosYPartidos(
+// SDD 4.6: el torneo y los que comparten con él canchas en horarios superpuestos, en forma directa
+// o a través de otro. El que llama filtra antes los estados que no cuentan.
+export function grupoQueSeProgramaJunto<T extends Omit<TorneoParaTurnos, 'parejas'>>(
   torneoId: string,
-  torneos: TorneoParaTurnos[],
-): { turnos: number; partidos: number } {
+  torneos: readonly T[],
+): T[] {
   const grupo = torneos.filter((t) => t.id === torneoId);
   for (let i = 0; i < grupo.length; i++) {
     for (const t of torneos) {
       if (!grupo.includes(t) && compartenTurnos(grupo[i], t)) grupo.push(t);
     }
   }
+  return grupo;
+}
+
+// SDD P-05 y RF-37: suma los partidos del torneo y de los que comparten con él canchas en horarios
+// superpuestos (en forma directa o a través de otro), y cuenta cada turno una vez.
+export function turnosYPartidos(
+  torneoId: string,
+  torneos: TorneoParaTurnos[],
+): { turnos: number; partidos: number } {
+  const grupo = grupoQueSeProgramaJunto(torneoId, torneos);
 
   const franjasPorCancha = new Map<string, Franja[]>();
   for (const t of grupo) {

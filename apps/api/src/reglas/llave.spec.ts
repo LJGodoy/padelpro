@@ -1,5 +1,12 @@
 import { azarCon, mezclar } from './azar';
-import { armarLlave, ordenDePuestos, tablaDeLlave, type Clasificado, type Llave } from './llave';
+import {
+  armarLlave,
+  esqueletoDeLlave,
+  ordenDePuestos,
+  tablaDeLlave,
+  type Clasificado,
+  type Llave,
+} from './llave';
 import { partidosDelTorneo } from './turnos';
 
 const c = (zona: number, puesto: 1 | 2 | 3): Clasificado => ({
@@ -214,6 +221,20 @@ describe('armarLlave con resultados al azar (SDD P-09)', () => {
     for (const parejas of [9, 17, 33, 64]) {
       expect(armarLlave(clasificadosAlAzar(parejas, 7))).toEqual(
         armarLlave(clasificadosAlAzar(parejas, 7)),
+      );
+    }
+  });
+});
+
+describe('esqueletoDeLlave (P-10)', () => {
+  it('tiene los mismos partidos que armarLlave, con el puesto en lugar de la pareja', () => {
+    for (let parejas = 6; parejas <= 64; parejas++) {
+      const llave = armarLlave(clasificadosAlAzar(parejas, parejas));
+      const puestoDe = new Map(llave.puestos.map((c, i) => [c?.parejaId, i + 1]));
+      const lado = (l: Llave['partidos'][number]['a']) =>
+        'parejaId' in l ? { puesto: puestoDe.get(l.parejaId) } : l;
+      expect(esqueletoDeLlave(Math.ceil(parejas / 4))).toEqual(
+        llave.partidos.map((p) => ({ ronda: p.ronda, a: lado(p.a), b: lado(p.b) })),
       );
     }
   });

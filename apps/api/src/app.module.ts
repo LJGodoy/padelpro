@@ -4,6 +4,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CircuitosModule } from './modules/circuitos/circuitos.module';
 import { ComplejosModule } from './modules/complejos/complejos.module';
+import { FixtureModule } from './modules/fixture/fixture.module';
 import { InscripcionesModule } from './modules/inscripciones/inscripciones.module';
 import { JugadoresModule } from './modules/jugadores/jugadores.module';
 import { ParejasModule } from './modules/parejas/parejas.module';
@@ -21,6 +22,7 @@ import { TorneosModule } from './modules/torneos/torneos.module';
     TorneosModule,
     InscripcionesModule,
     ParejasModule,
+    FixtureModule,
     SistemaModule,
   ],
 })
