@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { abrirInscripcionSchema } from '@padelpro/shared';
 import type { Torneo } from '@padelpro/shared';
 import { ErrorApi } from '../../api/cliente';
@@ -202,6 +202,14 @@ function Detalle({ torneo }: { torneo: Torneo }) {
 
       {!editando && (
         <div className="mt-5 grid gap-2.5">
+          {torneo.estado !== 'BORRADOR' && (
+            <Link
+              to={`/torneos/${torneo.id}/inscriptos`}
+              className="flex min-h-[50px] w-full items-center justify-center rounded-lg border border-verde-oscuro bg-blanco px-4 text-boton text-verde-oscuro"
+            >
+              Ver inscriptos
+            </Link>
+          )}
           {puedeAbrir && <AbrirInscripcion torneo={torneo} deshabilitado={false} />}
           {puedeEditar ? (
             <Boton variante="secundario" onClick={() => setEditando(true)}>
