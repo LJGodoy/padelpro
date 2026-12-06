@@ -19,3 +19,5 @@ export const subirBanner = async (id: string, imagen: Blob) =>
 export const quitarBanner = async (id: string) => {
   await pedir(`/torneos/${id}/banner`, 'DELETE');
 };
+export const cancelarTorneo = async (id: string) =>
+  torneoSchema.parse(await pedir(`/torneos/${id}/cancelar`, 'POST'));

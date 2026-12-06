@@ -1,7 +1,30 @@
 import { Injectable } from '@nestjs/common';
-import type { EstadoPareja } from '@padelpro/shared';
+import type { EstadoPareja, JugadorSoyNuevo } from '@padelpro/shared';
 import { Prisma } from '@prisma/client';
+import { ErrorApi } from '../../common/error-api';
 import { PrismaService } from '../../common/prisma.service';
+
+export type JugadorNuevo = Omit<JugadorSoyNuevo, 'tipo'>;
+
+export const dniEnListado = (i: number): ErrorApi =>
+  new ErrorApi('DNI_EN_LISTADO', 'Ese DNI ya está en tu listado de jugadores.', [
+    { field: `jugadores.${i}.dni`, message: 'Ese DNI ya está en tu listado: elegilo de la lista.' },
+  ]);
+
+export const yaInscripto = (i?: number): ErrorApi =>
+  new ErrorApi('JUGADOR_YA_INSCRIPTO', 'Un jugador ya está anotado en otra pareja del torneo.', [
+    {
+      field: i === undefined ? 'jugadores' : `jugadores.${i}`,
+      message: 'Ya está anotado en otra pareja de este torneo.',
+    },
+  ]);
+
+// P2002: violó una restricción única de la base.
+const siRepetido =
+  (error: ErrorApi) =>
+  (e: unknown): never => {
+    throw e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' ? error : e;
+  };
 
 const campos = {
   id: true,
@@ -76,7 +99,8 @@ export class ParejasRepositorio {
   }
 
   // La pareja se lee con el torneo ya bloqueado, para decidir sobre su estado al día.
-  async confirmar(
+  // Confirmar, desmarcar y dar de baja: activa acompaña al estado (CHECK de la tabla parejas).
+  async cambiarEstado(
     id: string,
     torneoId: string,
     decidir: (actual: EstadoPareja, t: TorneoBloqueado) => EstadoPareja,
@@ -87,7 +111,64 @@ export class ParejasRepositorio {
         select: { estado: true },
       });
       const nuevo = decidir(estado, t);
-      if (nuevo !== estado) await tx.pareja.update({ where: { id }, data: { estado: nuevo } });
+      if (nuevo !== estado) {
+        await tx.pareja.update({
+          where: { id },
+          data: { estado: nuevo, activa: nuevo !== 'ANULADA' },
+        });
+      }
     });
+  }
+
+  // RF-17: crea los jugadores nuevos y la pareja, todo o nada, con el torneo bloqueado (ADR-11).
+  // Si otra inscripción ganó de mano, las restricciones únicas de la base la frenan acá (RN-08).
+  cargar(
+    torneoId: string,
+    duenoId: string,
+    jugadores: ReadonlyArray<{ id: string } | JugadorNuevo>,
+    decidir: (t: TorneoBloqueado) => EstadoPareja,
+  ): Promise<string> {
+    return this.conCupo(torneoId, async (tx, t) => {
+      const estado = decidir(t);
+      const existentes = jugadores.flatMap((j) => ('id' in j ? [j.id] : []));
+      const anotados = await tx.parejaJugador.findMany({
+        where: { torneoId, activa: true, jugadorId: { in: existentes } },
+        select: { jugadorId: true },
+      });
+      const repetido = jugadores.findIndex(
+        (j) => 'id' in j && anotados.some((a) => a.jugadorId === j.id),
+      );
+      if (repetido >= 0) throw yaInscripto(repetido);
+      const ids: string[] = [];
+      for (const [i, j] of jugadores.entries()) {
+        if ('id' in j) {
+          ids.push(j.id);
+          continue;
+        }
+        const nuevo = await tx.jugador
+          .create({ data: { ...j, duenoId }, select: { id: true } })
+          .catch(siRepetido(dniEnListado(i)));
+        ids.push(nuevo.id);
+      }
+      const { id } = await tx.pareja.create({
+        data: { torneoId, origen: 'MANUAL', estado },
+        select: { id: true },
+      });
+      await tx.parejaJugador
+        .createMany({
+          data: ids.map((jugadorId, i) => ({ parejaId: id, torneoId, jugadorId, posicion: i + 1 })),
+        })
+        .catch(siRepetido(yaInscripto()));
+      return id;
+    });
+  }
+
+  // RF-20: devuelve false si el jugador no es de esa pareja.
+  async marcarPago(parejaId: string, jugadorId: string, pago: boolean): Promise<boolean> {
+    const { count } = await this.prisma.parejaJugador.updateMany({
+      where: { parejaId, jugadorId },
+      data: { pago },
+    });
+    return count > 0;
   }
 }

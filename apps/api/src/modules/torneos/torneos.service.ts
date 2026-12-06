@@ -22,6 +22,7 @@ import {
   controlarEdicion,
   estadoEfectivo,
   transicionar,
+  transiciones,
 } from './estados';
 import {
   TorneosRepositorio,
@@ -186,6 +187,46 @@ export class TorneosService {
       datos: { estado: transicionar(estadoEfectivo(actual, ahora), 'cerrarInscripcion') },
     }));
     return this.ver(duenoId, id, ahora);
+  }
+
+  // CU-15: desde cualquier estado anterior a finalizado. Las parejas quedan como estaban, así la
+  // lista sigue disponible con los teléfonos.
+  async cancelar(duenoId: string, id: string, ahora = new Date()): Promise<Torneo> {
+    await this.cargar(duenoId, id);
+    await this.repo.editar(id, (actual) => ({
+      datos: { estado: transicionar(estadoEfectivo(actual, ahora), 'cancelar') },
+    }));
+    return this.ver(duenoId, id, ahora);
+  }
+
+  // Para la suspensión de un dueño (RF-29, CU-17). Repetirla no cambia nada (EC-28).
+  async cerrarInscripcionesDe(duenoId: string): Promise<void> {
+    await this.repo.cerrarInscripciones(
+      await this.circuitoIds(duenoId),
+      transiciones.cerrarInscripcion,
+    );
+  }
+
+  // Para la carga manual de parejas (RF-17): las reglas del torneo, que tiene que ser del dueño.
+  async paraCargar(duenoId: string, id: string): Promise<TorneoParaInscribir> {
+    const circuitos = await this.circuitos.listar(duenoId);
+    const [f] = await this.repo.buscar(
+      circuitos.map((c) => c.id),
+      { id },
+    );
+    const circuito = circuitos.find((c) => c.id === f?.circuitoId);
+    if (!f || !circuito) throw noEncontrado();
+    return {
+      id,
+      duenoId,
+      tipo: f.tipo,
+      circuito: {
+        tipoCategoria: circuito.tipoCategoria,
+        valorCategoria: circuito.valorCategoria,
+      },
+      cupoParejas: f.cupoParejas,
+      parejasConfirmadas: f._count.parejas,
+    };
   }
 
   // Para los otros módulos (EC-15, EC-25): el torneo es de un circuito del dueño.

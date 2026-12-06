@@ -323,3 +323,168 @@ describe('ADR-06: pasada la fecha de cierre', () => {
     expect((await confirmar(p, true)).status).toBe(200);
   });
 });
+
+const cargar = (torneoId: string, jugadores: object[], token = ana.token): Promise<Resultado> =>
+  pedir('POST', `/torneos/${torneoId}/parejas`, token, { jugadores });
+// Jugador nuevo de la carga manual: los datos de nuevo(), sin el tipo del link.
+const sinTipo = (dni: string, datos: object = {}): object => ({
+  ...nuevo(dni),
+  tipo: undefined,
+  ...datos,
+});
+
+describe('POST /torneos/{id}/parejas', () => {
+  it('CU-09: con lugar queda confirmada; con el cupo completo, anotada al final', async () => {
+    const t = await torneoAbierto();
+    const delListado = await prisma.jugador.create({
+      data: {
+        duenoId: ana.id,
+        dni: '31000000',
+        nombre: 'Luis',
+        apellido: 'Inventado',
+        sexo: 'MASCULINO',
+        categoria: 8,
+        telefono: '11 5555-0000',
+      },
+    });
+
+    const r = await cargar(t.id, [{ jugadorId: delListado.id }, sinTipo('31000001')]);
+    expect(r.status).toBe(201);
+    const cargada = parejaSchema.parse(r.cuerpo);
+    expect(cargada).toMatchObject({ estado: 'CONFIRMADA', origen: 'MANUAL' });
+    expect(cargada.jugadores.map((j) => j.jugador.dni)).toEqual(['31000000', '31000001']);
+    expect(await prisma.jugador.count({ where: { duenoId: ana.id, dni: '31000001' } })).toBe(1);
+
+    await pareja(t.id, 2, 'CONFIRMADA');
+    await pareja(t.id, 3, 'CONFIRMADA');
+    const espera = await pareja(t.id, 4);
+    const llena = await cargar(t.id, [sinTipo('31000002'), sinTipo('31000003')]);
+    expect(parejaSchema.parse(llena.cuerpo).estado).toBe('ANOTADA');
+    const lista = await listar(t.id);
+    expect(lista.at(-1)?.id).toBe(parejaSchema.parse(llena.cuerpo).id);
+    expect(lista.findIndex((x) => x.id === espera)).toBeLessThan(lista.length - 1);
+  });
+
+  it('aplica las mismas reglas que el link: DNI en listado, reglas y jugador ya inscripto', async () => {
+    const t = await torneoAbierto();
+    const p = await pareja(t.id, 1);
+    const [a] = (await listar(t.id)).find((x) => x.id === p)?.jugadores ?? [];
+    expect(error(await cargar(t.id, [sinTipo(a.jugador.dni), sinTipo('32000001')]))).toEqual([
+      409,
+      'DNI_EN_LISTADO',
+    ]);
+    expect(
+      error(await cargar(t.id, [sinTipo('32000002', { categoria: 6 }), sinTipo('32000003')])),
+    ).toEqual([409, 'NO_CUMPLE_REGLAS']);
+    expect(error(await cargar(t.id, [{ jugadorId: a.jugador.id }, sinTipo('32000004')]))).toEqual([
+      409,
+      'JUGADOR_YA_INSCRIPTO',
+    ]);
+    expect(await prisma.jugador.count({ where: { dni: { startsWith: '3200000' } } })).toBe(0);
+    expect(error(await cargar(t.id, [sinTipo('32000005')]))).toEqual([400, 'VALIDACION']);
+  });
+
+  it('EC-25: torneo o jugador de otro dueño responde NO_ENCONTRADO; empezado, ESTADO_INVALIDO', async () => {
+    const t = await torneoAbierto();
+    expect(
+      error(await cargar(t.id, [sinTipo('33000001'), sinTipo('33000002')], beto.token)),
+    ).toEqual([404, 'NO_ENCONTRADO']);
+    const deBeto = await prisma.jugador.create({
+      data: {
+        duenoId: beto.id,
+        dni: '33000003',
+        nombre: 'Beto',
+        apellido: 'Inventado',
+        sexo: 'MASCULINO',
+        categoria: 7,
+        telefono: '11 5555-0003',
+      },
+    });
+    expect(error(await cargar(t.id, [{ jugadorId: deBeto.id }, sinTipo('33000004')]))).toEqual([
+      404,
+      'NO_ENCONTRADO',
+    ]);
+    await forzar(t.id, { estado: 'EN_JUEGO' });
+    expect(error(await cargar(t.id, [sinTipo('33000005'), sinTipo('33000006')]))).toEqual([
+      409,
+      'ESTADO_INVALIDO',
+    ]);
+    expect(await prisma.jugador.count({ where: { dni: '33000005' } })).toBe(0);
+  });
+});
+
+describe('DELETE /parejas/{id}', () => {
+  it('RF-18: una baja antes de empezar libera el lugar y el dueño puede confirmar a otra', async () => {
+    const t = await torneoAbierto();
+    const confirmadas = [
+      await pareja(t.id, 1, 'CONFIRMADA'),
+      await pareja(t.id, 2, 'CONFIRMADA'),
+      await pareja(t.id, 3, 'CONFIRMADA'),
+    ];
+    const espera = await pareja(t.id, 4);
+    expect(error(await confirmar(espera, true))).toEqual([409, 'CUPO_COMPLETO']);
+
+    const baja = await pedir('DELETE', `/parejas/${confirmadas[1]}`, ana.token);
+    expect(baja.status).toBe(204);
+    expect((await listar(t.id)).map((p) => p.id)).not.toContain(confirmadas[1]);
+    expect((await confirmar(espera, true)).status).toBe(200);
+    // Repetir la baja no cambia nada (EC-28), y sus jugadores pueden volver a inscribirse.
+    expect((await pedir('DELETE', `/parejas/${confirmadas[1]}`, ana.token)).status).toBe(204);
+    const jugadores = await prisma.parejaJugador.findMany({ where: { parejaId: confirmadas[1] } });
+    expect(jugadores.every((j) => !j.activa)).toBe(true);
+  });
+
+  it('con el torneo empezado responde ESTADO_INVALIDO; de otro dueño, NO_ENCONTRADO', async () => {
+    const t = await torneoAbierto();
+    const p = await pareja(t.id, 1, 'CONFIRMADA');
+    expect(error(await pedir('DELETE', `/parejas/${p}`, beto.token))).toEqual([
+      404,
+      'NO_ENCONTRADO',
+    ]);
+    await forzar(t.id, { estado: 'EN_JUEGO' });
+    expect(error(await pedir('DELETE', `/parejas/${p}`, ana.token))).toEqual([
+      409,
+      'ESTADO_INVALIDO',
+    ]);
+    expect((await prisma.pareja.findUniqueOrThrow({ where: { id: p } })).estado).toBe('CONFIRMADA');
+  });
+});
+
+describe('PUT /parejas/{id}/jugadores/{jugadorId}/pago', () => {
+  it('RF-20: marca y desmarca el pago de cada jugador por separado', async () => {
+    const t = await torneoAbierto();
+    const p = await pareja(t.id, 1);
+    const [a, b] = (await listar(t.id))[0].jugadores;
+    const pagar = (jugadorId: string, pago: boolean, token = ana.token): Promise<Resultado> =>
+      pedir('PUT', `/parejas/${p}/jugadores/${jugadorId}/pago`, token, { pago });
+    expect((await pagar(a.jugador.id, true)).status).toBe(204);
+    expect((await pagar(b.jugador.id, false)).status).toBe(204);
+    expect((await listar(t.id))[0].jugadores.map((j) => j.pago)).toEqual([true, false]);
+
+    expect(error(await pagar(a.jugador.id, false, beto.token))).toEqual([404, 'NO_ENCONTRADO']);
+    expect(error(await pagar(crypto.randomUUID(), true))).toEqual([404, 'NO_ENCONTRADO']);
+    expect(
+      error(await pedir('PUT', `/parejas/${p}/jugadores/${a.jugador.id}/pago`, ana.token, {})),
+    ).toEqual([400, 'VALIDACION']);
+    expect((await listar(t.id))[0].jugadores.map((j) => j.pago)).toEqual([true, false]);
+  });
+});
+
+describe('POST /torneos/{id}/cancelar', () => {
+  it('CU-15: cancela antes de finalizar y la lista de inscriptos sigue disponible', async () => {
+    const t = await torneoAbierto();
+    const p = await pareja(t.id, 1, 'CONFIRMADA');
+    expect(error(await pedir('POST', `/torneos/${t.id}/cancelar`, beto.token))).toEqual([
+      404,
+      'NO_ENCONTRADO',
+    ]);
+    const r = await pedir('POST', `/torneos/${t.id}/cancelar`, ana.token);
+    expect(r.status).toBe(200);
+    expect(torneoSchema.parse(r.cuerpo).estado).toBe('CANCELADO');
+    expect((await listar(t.id)).map((x) => x.id)).toEqual([p]);
+    expect(error(await pedir('POST', `/torneos/${t.id}/cancelar`, ana.token))).toEqual([
+      409,
+      'ESTADO_INVALIDO',
+    ]);
+  });
+});

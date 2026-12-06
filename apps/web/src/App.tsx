@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Route, Routes } from 'react-router';
+import { Admin } from './features/admin/Admin';
 import { Complejos } from './features/circuitos/Complejos';
 import { Panel } from './features/circuitos/Panel';
 import { Inicio } from './features/cuentas/Inicio';
@@ -8,6 +9,7 @@ import { Ingresar } from './features/cuentas/Ingresar';
 import { Registro } from './features/cuentas/Registro';
 import { ConSesion, RutaPrivada } from './features/cuentas/Sesion';
 import { Inscriptos } from './features/inscriptos/Inscriptos';
+import { Jugadores } from './features/jugadores/Jugadores';
 import { Inscripcion } from './features/publico/Inscripcion';
 import { Portada } from './features/publico/Portada';
 import { DetalleTorneo } from './features/torneos/DetalleTorneo';
@@ -31,6 +33,8 @@ export function App() {
           <Route path="/registro" element={<Registro />} />
           <Route element={<RutaPrivada />}>
             <Route path="/panel" element={<Panel />} />
+            <Route path="/jugadores" element={<Jugadores />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/complejos" element={<Complejos />} />
             <Route path="/circuitos/:id" element={<ListaTorneos />} />
             <Route path="/torneos/nuevo" element={<NuevoTorneo />} />

@@ -1,5 +1,5 @@
 import { ErrorApi } from '../../common/error-api';
-import { estadoConfirmado } from './cupo';
+import { estadoCargada, estadoConfirmado, estadoDeBaja } from './cupo';
 
 const codigoDe = (f: () => unknown): string | undefined => {
   try {
@@ -31,5 +31,21 @@ describe('confirmación y cupo (RF-16, RF-30)', () => {
   it.each(['RETIRADA', 'ANULADA'] as const)('una pareja %s responde ESTADO_INVALIDO', (estado) => {
     expect(codigoDe(() => estadoConfirmado(estado, true, 5))).toBe('ESTADO_INVALIDO');
     expect(codigoDe(() => estadoConfirmado(estado, false, 5))).toBe('ESTADO_INVALIDO');
+  });
+});
+
+describe('carga manual (CU-09)', () => {
+  it('confirmada si queda lugar, anotada si el cupo está completo', () => {
+    expect(estadoCargada(1)).toBe('CONFIRMADA');
+    expect(estadoCargada(0)).toBe('ANOTADA');
+  });
+});
+
+describe('baja antes de empezar (RF-18)', () => {
+  it.each(['ANOTADA', 'CONFIRMADA', 'ANULADA'] as const)('una pareja %s queda ANULADA', (e) => {
+    expect(estadoDeBaja(e)).toBe('ANULADA');
+  });
+  it('una pareja RETIRADA responde ESTADO_INVALIDO', () => {
+    expect(codigoDe(() => estadoDeBaja('RETIRADA'))).toBe('ESTADO_INVALIDO');
   });
 });

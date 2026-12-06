@@ -474,3 +474,35 @@ it('banner: muestra el error de la API (por ejemplo, no es JPEG)', async () => {
   elegirArchivo();
   expect(await screen.findByRole('alert')).toHaveTextContent(/datos que faltan/);
 });
+
+it('cancelar: pide confirmación, cancela el torneo y deja de ofrecer la acción', async () => {
+  const api = simularApi({
+    ...sesion,
+    ...catalogos,
+    [`GET /torneos/${torneo.id}`]: () => json(200, { ...torneo, estado: 'INSCRIPCION_ABIERTA' }),
+    [`POST /torneos/${torneo.id}/cancelar`]: () => json(200, { ...torneo, estado: 'CANCELADO' }),
+  });
+  abrir(`/torneos/${torneo.id}`);
+  tocar(await screen.findByRole('button', { name: 'Cancelar torneo' }));
+  expect(hubo(api, 'POST', '/cancelar')).toBe(false);
+  tocar('Cancelar torneo', screen.getByRole('dialog'));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Cancelar torneo', hidden: true })).toBeNull(),
+  );
+  expect(hubo(api, 'POST', '/cancelar')).toBe(true);
+});
+
+it('cancelar: ESTADO_INVALIDO queda a la vista dentro de la confirmación', async () => {
+  simularApi({
+    ...sesion,
+    ...catalogos,
+    [`GET /torneos/${torneo.id}`]: () => json(200, { ...torneo, estado: 'EN_JUEGO' }),
+    [`POST /torneos/${torneo.id}/cancelar`]: () =>
+      errorApi(409, 'ESTADO_INVALIDO', 'El torneo ya finalizó.'),
+  });
+  abrir(`/torneos/${torneo.id}`);
+  tocar(await screen.findByRole('button', { name: 'Cancelar torneo' }));
+  const dialogo = screen.getByRole('dialog');
+  tocar('Cancelar torneo', dialogo);
+  expect(await within(dialogo).findByRole('alert')).toHaveTextContent('El torneo ya finalizó.');
+});

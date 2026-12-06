@@ -7,7 +7,11 @@ import type {
 } from '@padelpro/shared';
 import { ErrorApi } from '../../common/error-api';
 import { LimiteIntentos } from '../../common/limite-intentos';
-import { incumplimiento, type Incumplimiento } from '../../reglas/elegibilidad';
+import {
+  incumplimiento,
+  type Incumplimiento,
+  type JugadorParaElegir,
+} from '../../reglas/elegibilidad';
 import { TorneosService, type TorneoParaInscribir } from '../torneos/torneos.service';
 import {
   dniEnListado,
@@ -66,6 +70,15 @@ export class InscripcionesService {
     return { nombre: jugador.nombre, inicialApellido: jugador.apellido.charAt(0).toUpperCase() };
   }
 
+  // RF-15: también para la carga manual (CU-09), con los mismos mensajes.
+  controlarReglas(
+    torneo: TorneoParaInscribir,
+    pareja: readonly [JugadorParaElegir, JugadorParaElegir],
+  ): void {
+    const falla = incumplimiento(torneo.circuito, torneo.tipo, pareja);
+    if (falla) throw noCumple(falla, torneo);
+  }
+
   // CU-06: la pareja queda anotada y sin confirmar, también con el cupo completo (RF-30).
   async inscribir(
     codigo: string,
@@ -99,8 +112,7 @@ export class InscripcionesService {
       return { nombre, apellido, dni, sexo, categoria, telefono };
     });
 
-    const falla = incumplimiento(torneo.circuito, torneo.tipo, [pareja[0], pareja[1]]);
-    if (falla) throw noCumple(falla, torneo);
+    this.controlarReglas(torneo, [pareja[0], pareja[1]]);
 
     const ids = pareja.flatMap((j) => ('id' in j ? [j.id] : []));
     const inscriptos = await this.repo.inscriptos(torneo.id, ids);

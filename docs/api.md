@@ -87,6 +87,19 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | PUT /parejas/{id}/confirmacion | Marca o desmarca una pareja como confirmada, hasta que empieza el torneo. Si había fixture, hay que volver a armarlo. | RF-08, RF-16, RF-30 |
 | PUT /parejas/{id}/jugadores/{jugadorId}/pago | Marca si un jugador pagó. | RF-20 |
 
+> **Precisiones de P-08 (6 de diciembre de 2026):**
+>
+> * GET /jugadores: cada palabra de `buscar` tiene que aparecer en el nombre o el apellido (sin distinguir mayúsculas), o ser el comienzo del DNI. La lista va por apellido y nombre.
+> * PATCH /jugadores/{id} no cambia el DNI. Solo un cambio real de categoría se guarda en el historial.
+> * GET /jugadores/{id}/categorias va del cambio más reciente al más viejo. `cambiadaPor` es el nombre y el apellido de quien lo hizo.
+> * POST /torneos/{id}/parejas se puede usar hasta que empieza el torneo, aunque la inscripción esté cerrada. Después responde 409 ESTADO\_INVALIDO. Un `jugadorId` que no está en el listado del dueño responde 404 NO\_ENCONTRADO en el campo `jugadores.N.jugadorId`. Los demás errores van en los mismos campos que la inscripción pública.
+> * DELETE /parejas/{id} por ahora funciona solo antes de que empiece el torneo: la pareja queda ANULADA y deja de figurar en la lista. Repetirla responde 204 igual. Con el torneo empezado responde 409 ESTADO\_INVALIDO hasta que P-11 agregue la baja con W.O.
+> * PUT /parejas/{id}/jugadores/{jugadorId}/pago responde 404 NO\_ENCONTRADO si el jugador no es de esa pareja.
+> * POST /torneos/{id}/cancelar no necesita cuerpo. Las parejas quedan como estaban.
+> * GET /admin/duenos lista solo las cuentas de dueños, por apellido y nombre. PUT /admin/duenos/{id}/suspension con el id del administrador responde 404 NO\_ENCONTRADO.
+> * Suspender (`suspendida: true`) borra las sesiones del dueño y pasa sus torneos con la inscripción abierta a "inscripción cerrada". La credencial que ya tenía sigue valiendo hasta que vence, 15 minutos como máximo (ADR-08). Repetirlo conserva la fecha de la primera suspensión.
+> * Reactivar es el mismo PUT con `suspendida: false`. Las inscripciones siguen cerradas: el dueño las vuelve a abrir.
+
 ### **2.7 Fixture y resultados**
 
 | Operación | Qué hace | Requisitos |
