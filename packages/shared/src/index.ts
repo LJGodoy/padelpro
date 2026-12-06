@@ -6,6 +6,7 @@ export type RespuestaSalud = z.infer<typeof respuestaSaludSchema>;
 export * from './auth';
 export * from './circuitos';
 export * from './errores';
+export * from './fixture';
 export * from './fechas';
 export * from './inscripcion';
 export * from './jugadores';
