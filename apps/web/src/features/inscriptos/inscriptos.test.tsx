@@ -89,6 +89,7 @@ it('lista las parejas en orden de inscripción con teléfonos y el conteo del cu
     'tel:11 5550-0101',
   );
   expect(screen.getAllByText('Pagó')).toHaveLength(1);
+  expect(screen.getAllByText('Falta pagar')).toHaveLength(5);
 });
 
 it('confirma una pareja con un toque y actualiza el conteo', async () => {
@@ -118,7 +119,7 @@ it('con CUPO_COMPLETO muestra el mensaje junto a esa pareja y no la confirma', a
   fireEvent.click(await screen.findByRole('button', { name: 'Confirmar a Vera y Luna' }));
   const alerta = await screen.findByRole('alert');
   expect(alerta).toHaveTextContent('El torneo ya tiene todas sus parejas confirmadas.');
-  expect(within(alerta.closest('li')!).getByText(/Vera y Luna/)).toBeInTheDocument();
+  expect(within(alerta.closest('li')!).getByText('3. Vera y Luna')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Confirmar a Vera y Luna' })).toHaveAttribute(
     'aria-pressed',
     'false',
@@ -135,7 +136,7 @@ it('cierra la inscripción tras confirmar y deja de ofrecer la acción', async (
   fireEvent.click(await screen.findByRole('button', { name: 'Cerrar inscripción' }));
   expect(await screen.findByText('¿Cerrar la inscripción?')).toBeInTheDocument();
   expect(api.mock.calls.some(([u]) => u.endsWith('/cerrar-inscripcion'))).toBe(false);
-  const dialogo = screen.getByRole('dialog', { hidden: true });
+  const dialogo = screen.getByRole('dialog', { name: '¿Cerrar la inscripción?', hidden: true });
   fireEvent.click(
     within(dialogo).getByRole('button', { name: 'Cerrar inscripción', hidden: true }),
   );
@@ -145,4 +146,145 @@ it('cierra la inscripción tras confirmar y deja de ofrecer la acción', async (
   expect(
     api.mock.calls.some(([u, i]) => i?.method === 'POST' && u.endsWith('/cerrar-inscripcion')),
   ).toBe(true);
+});
+
+const escribir = (etiqueta: string, valor: string, i = 0) =>
+  fireEvent.change(screen.getAllByLabelText(etiqueta)[i]!, { target: { value: valor } });
+const hubo = (api: ReturnType<typeof simularApi>, metodo: string, fin: string) =>
+  api.mock.calls.find(([u, i]) => i?.method === metodo && u.endsWith(fin));
+const cuerpoDe = (api: ReturnType<typeof simularApi>, metodo: string, fin: string) =>
+  JSON.parse(hubo(api, metodo, fin)![1]!.body as string);
+
+it('marca el pago de un jugador y muestra el cambio', async () => {
+  const api = simularApi({
+    ...base,
+    [`PUT /parejas/${parejas[1]!.id}/jugadores/${id(3)}/pago`]: () => json(204),
+  });
+  abrir();
+  fireEvent.click(await screen.findByRole('button', { name: 'Pago de N2a Sosa' }));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Pago de N2a Sosa' })).toHaveTextContent('Pagó'),
+  );
+  expect(cuerpoDe(api, 'PUT', '/pago')).toEqual({ pago: true });
+});
+
+it('con error al marcar el pago avisa junto a ese jugador', async () => {
+  simularApi({
+    ...base,
+    [`PUT /parejas/${parejas[1]!.id}/jugadores/${id(3)}/pago`]: () =>
+      errorApi(409, 'ESTADO_INVALIDO', 'El torneo ya no admite cambios.'),
+  });
+  abrir();
+  fireEvent.click(await screen.findByRole('button', { name: 'Pago de N2a Sosa' }));
+  const alerta = await screen.findByRole('alert');
+  expect(alerta).toHaveTextContent('El torneo ya no admite cambios.');
+  expect(within(alerta.closest('li')!).getByText(/N2a Sosa/)).toBeInTheDocument();
+});
+
+it('da de baja una pareja solo tras confirmar y la saca de la lista', async () => {
+  let quedan = parejas;
+  const api = simularApi({
+    ...base,
+    [`GET /torneos/${torneo.id}/parejas`]: () => json(200, quedan),
+    [`DELETE /parejas/${parejas[2]!.id}`]: () => {
+      quedan = parejas.slice(0, 2);
+      return json(204);
+    },
+  });
+  abrir();
+  fireEvent.click(await screen.findByRole('button', { name: 'Dar de baja a Vera y Luna' }));
+  expect(api.mock.calls.some(([, i]) => i?.method === 'DELETE')).toBe(false);
+  const dialogo = document.querySelector<HTMLElement>('dialog[open]')!;
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Dar de baja', hidden: true }));
+  await waitFor(() => expect(screen.queryByText('3. Vera y Luna')).toBeNull());
+});
+
+it('con error al dar de baja lo muestra en el diálogo', async () => {
+  simularApi({
+    ...base,
+    [`DELETE /parejas/${parejas[2]!.id}`]: () =>
+      errorApi(409, 'ESTADO_INVALIDO', 'El torneo ya empezó.'),
+  });
+  abrir();
+  fireEvent.click(await screen.findByRole('button', { name: 'Dar de baja a Vera y Luna' }));
+  const dialogo = document.querySelector<HTMLElement>('dialog[open]')!;
+  fireEvent.click(within(dialogo).getByRole('button', { name: 'Dar de baja', hidden: true }));
+  expect(await within(dialogo).findByText('El torneo ya empezó.')).toBeInTheDocument();
+});
+
+const nueva = pareja(4, 'ANOTADA', 'Gil', 'Paz');
+const abrirCarga = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Cargar pareja' }));
+  escribir('DNI', '30111222', 0);
+  escribir('DNI', '40222333', 1);
+};
+
+it('carga una pareja con un jugador del listado y uno nuevo, y avisa si queda anotada', async () => {
+  const api = simularApi({
+    ...base,
+    'GET /jugadores?buscar=30111222': () =>
+      json(200, { data: [jugador(7, 'Luis', 'Gil').jugador], total: 1, page: 1, pageSize: 20 }),
+    'GET /jugadores?buscar=40222333': () =>
+      json(200, { data: [], total: 0, page: 1, pageSize: 20 }),
+    [`POST /torneos/${torneo.id}/parejas`]: () => json(201, nueva),
+  });
+  abrir();
+  await abrirCarga();
+  const buscar = screen.getAllByRole('button', { name: 'Buscar DNI' });
+  fireEvent.click(buscar[0]!);
+  expect(await screen.findByText('Luis Gil, 6ta')).toBeInTheDocument();
+  fireEvent.click(buscar[1]!);
+  await screen.findByText('No está en tus jugadores. Cargá sus datos.');
+  escribir('Nombre', 'Ana');
+  escribir('Apellido', 'Paz');
+  escribir('Sexo', 'FEMENINO');
+  escribir('Categoría', '5');
+  escribir('Teléfono', '11 5555-0000');
+  fireEvent.click(screen.getAllByRole('button', { name: 'Cargar pareja' }).at(-1)!);
+  expect(await screen.findByText(/quedó anotada al final de la lista/)).toBeInTheDocument();
+  expect(cuerpoDe(api, 'POST', '/parejas')).toEqual({
+    jugadores: [
+      { jugadorId: id(7) },
+      {
+        nombre: 'Ana',
+        apellido: 'Paz',
+        dni: '40222333',
+        sexo: 'FEMENINO',
+        categoria: 5,
+        telefono: '11 5555-0000',
+      },
+    ],
+  });
+});
+
+it('con NO_CUMPLE_REGLAS muestra el mensaje en el formulario y no cierra', async () => {
+  simularApi({
+    ...base,
+    'GET /jugadores?buscar=30111222': () =>
+      json(200, { data: [jugador(7, 'Luis', 'Gil').jugador], total: 1, page: 1, pageSize: 20 }),
+    'GET /jugadores?buscar=40222333': () =>
+      json(200, {
+        data: [{ ...jugador(8, 'Rosa', 'Paz').jugador, dni: '40222333' }],
+        total: 1,
+        page: 1,
+        pageSize: 20,
+      }),
+    [`POST /torneos/${torneo.id}/parejas`]: () =>
+      errorApi(409, 'NO_CUMPLE_REGLAS', 'La pareja no cumple las reglas del torneo.'),
+  });
+  abrir();
+  await abrirCarga();
+  for (const b of screen.getAllByRole('button', { name: 'Buscar DNI' })) fireEvent.click(b);
+  await screen.findByText('Rosa Paz, 6ta');
+  fireEvent.click(screen.getAllByRole('button', { name: 'Cargar pareja' }).at(-1)!);
+  expect(await screen.findByText('La pareja no cumple las reglas del torneo.')).toBeInTheDocument();
+});
+
+it('no envía la pareja si falta buscar un DNI', async () => {
+  const api = simularApi(base);
+  abrir();
+  await abrirCarga();
+  fireEvent.click(screen.getAllByRole('button', { name: 'Cargar pareja' }).at(-1)!);
+  expect(await screen.findAllByText('Buscá el DNI para seguir.')).toHaveLength(2);
+  expect(hubo(api, 'POST', '/parejas')).toBeUndefined();
 });

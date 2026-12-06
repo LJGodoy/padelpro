@@ -9,7 +9,7 @@ import { Campo } from '../../components/Campo';
 import { Carga } from '../../components/Carga';
 import { Dialogo } from '../../components/Dialogo';
 import { AvisoError, Enlace, Pantalla } from '../cuentas/formulario';
-import { abrirInscripcion, verTorneo } from './api';
+import { abrirInscripcion, cancelarTorneo, verTorneo } from './api';
 import { Banner } from './Banner';
 import { Estado } from './Estado';
 import {
@@ -105,6 +105,56 @@ function AbrirInscripcion({ torneo, deshabilitado }: { torneo: Torneo; deshabili
             />
           </div>
         )}
+      </Dialogo>
+    </>
+  );
+}
+
+/** RF-35: cancela el torneo tras confirmar. Nadie suma puntos. */
+function CancelarTorneo({ torneo }: { torneo: Torneo }) {
+  const cliente = useQueryClient();
+  const [abierto, setAbierto] = useState(false);
+  const [error, setError] = useState<ErrorApi | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const cerrar = () => {
+    setAbierto(false);
+    setError(null);
+  };
+  const confirmar = async () => {
+    setError(null);
+    setEnviando(true);
+    try {
+      cliente.setQueryData(['torneo', torneo.id], await cancelarTorneo(torneo.id));
+      await cliente.invalidateQueries({ queryKey: ['torneos'] });
+      cerrar();
+    } catch (e) {
+      const errorApi =
+        e instanceof ErrorApi
+          ? e
+          : new ErrorApi('ERROR_INTERNO', 'Algo salió mal. Probá de nuevo.');
+      setError(errorApi);
+      if (errorApi.code === 'ESTADO_INVALIDO') {
+        void cliente.invalidateQueries({ queryKey: ['torneo', torneo.id] });
+      }
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <>
+      <Boton variante="peligro" onClick={() => setAbierto(true)}>
+        Cancelar torneo
+      </Boton>
+      <Dialogo
+        abierto={abierto}
+        titulo="¿Cancelar el torneo?"
+        textoConfirmar="Cancelar torneo"
+        enviando={enviando}
+        onConfirmar={() => void confirmar()}
+        onCancelar={cerrar}
+      >
+        <AvisoError error={error} />
+        <p>El torneo queda cancelado y nadie suma puntos. Esto no se puede deshacer.</p>
       </Dialogo>
     </>
   );
@@ -211,6 +261,7 @@ function Detalle({ torneo }: { torneo: Torneo }) {
             </Link>
           )}
           {puedeAbrir && <AbrirInscripcion torneo={torneo} deshabilitado={false} />}
+          {(puedeEditar || torneo.estado === 'EN_JUEGO') && <CancelarTorneo torneo={torneo} />}
           {puedeEditar ? (
             <Boton variante="secundario" onClick={() => setEditando(true)}>
               Editar torneo

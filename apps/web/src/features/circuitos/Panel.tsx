@@ -88,6 +88,8 @@ export function Panel() {
       </Carga>
       <nav className="mb-4 grid justify-items-start">
         <Enlace to="/complejos">Complejos y canchas</Enlace>
+        <Enlace to="/jugadores">Jugadores</Enlace>
+        {usuario?.rol === 'ADMIN' && <Enlace to="/admin">Cuentas de los dueños</Enlace>}
       </nav>
       <Boton variante="secundario" enviando={saliendo} onClick={() => void salir()}>
         Salir

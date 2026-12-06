@@ -7,21 +7,85 @@ import { Carga } from '../../components/Carga';
 import { Dialogo } from '../../components/Dialogo';
 import { AvisoError, Enlace, Pantalla } from '../cuentas/formulario';
 import { verTorneo } from '../torneos/api';
-import { cerrarInscripcion, confirmarPareja, listarParejas } from './api';
+import { editable } from '../torneos/etiquetas';
+import { CargaManual } from './CargaManual';
+import {
+  cerrarInscripcion,
+  confirmarPareja,
+  darDeBajaPareja,
+  listarParejas,
+  marcarPago,
+} from './api';
 import type { Pareja } from './api';
 
 const aErrorApi = (e: unknown) =>
   e instanceof ErrorApi ? e : new ErrorApi('ERROR_INTERNO', 'Algo salió mal. Probá de nuevo.');
+
+/** CU-10: da de baja una pareja antes de que empiece el torneo, con confirmación. */
+function BajaPareja({
+  pareja,
+  apellidos,
+  torneoId,
+}: {
+  pareja: Pareja;
+  apellidos: string;
+  torneoId: string;
+}) {
+  const cliente = useQueryClient();
+  const [abierto, setAbierto] = useState(false);
+  const baja = useMutation({
+    mutationFn: () => darDeBajaPareja(pareja.id),
+    onSuccess: () => {
+      setAbierto(false);
+      void cliente.invalidateQueries({ queryKey: ['parejas', torneoId] });
+      void cliente.invalidateQueries({ queryKey: ['torneo', torneoId] });
+    },
+    onError: (e) => {
+      if (aErrorApi(e).code === 'ESTADO_INVALIDO') {
+        void cliente.invalidateQueries({ queryKey: ['torneo', torneoId] });
+      }
+    },
+  });
+  const cerrar = () => {
+    setAbierto(false);
+    baja.reset();
+  };
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Dar de baja a ${apellidos}`}
+        onClick={() => setAbierto(true)}
+        className="mt-1 min-h-11 text-rojo underline"
+      >
+        Dar de baja
+      </button>
+      <Dialogo
+        abierto={abierto}
+        titulo="¿Dar de baja la pareja?"
+        textoConfirmar="Dar de baja"
+        enviando={baja.isPending}
+        onConfirmar={() => baja.mutate()}
+        onCancelar={cerrar}
+      >
+        <AvisoError error={baja.error && aErrorApi(baja.error)} />
+        <p>{apellidos} sale de la lista y se libera su lugar. Esto no se puede deshacer.</p>
+      </Dialogo>
+    </>
+  );
+}
 
 /** RF-19 y RF-30: una pareja con los teléfonos para contactarla y la confirmación con un toque. */
 function FilaPareja({
   pareja,
   numero,
   torneoId,
+  puedeBaja,
 }: {
   pareja: Pareja;
   numero: number;
   torneoId: string;
+  puedeBaja: boolean;
 }) {
   const cliente = useQueryClient();
   const confirmada = pareja.estado === 'CONFIRMADA';
@@ -40,6 +104,23 @@ function FilaPareja({
         void cliente.invalidateQueries({ queryKey: ['parejas', torneoId] });
       }
     },
+  });
+  const cambioPago = useMutation({
+    mutationFn: ({ jugadorId, pagado }: { jugadorId: string; pagado: boolean }) =>
+      marcarPago(pareja.id, jugadorId, pagado),
+    onSuccess: (_, { jugadorId, pagado }) =>
+      cliente.setQueryData<Pareja[]>(['parejas', torneoId], (lista) =>
+        lista?.map((p) =>
+          p.id === pareja.id
+            ? {
+                ...p,
+                jugadores: p.jugadores.map((j) =>
+                  j.jugador.id === jugadorId ? { ...j, pago: pagado } : j,
+                ),
+              }
+            : p,
+        ),
+      ),
   });
   const apellidos = pareja.jugadores.map((j) => j.jugador.apellido).join(' y ');
   return (
@@ -72,7 +153,7 @@ function FilaPareja({
       )}
       <ul className="mt-1">
         {pareja.jugadores.map(({ jugador, pago }) => (
-          <li key={jugador.id} className="flex items-center justify-between gap-3">
+          <li key={jugador.id} className="flex flex-wrap items-center justify-between gap-x-3">
             <span className="min-w-0">
               {jugador.nombre} {jugador.apellido}
               <a
@@ -82,14 +163,33 @@ function FilaPareja({
                 {jugador.telefono}
               </a>
             </span>
-            <span
-              className={`shrink-0 text-aclaracion ${pago ? 'font-bold text-verde-oscuro' : 'text-secundario'}`}
-            >
-              {pago ? 'Pagó' : 'Falta pagar'}
-            </span>
+            {cambiable ? (
+              <button
+                type="button"
+                aria-pressed={pago}
+                aria-label={`Pago de ${jugador.nombre} ${jugador.apellido}`}
+                disabled={cambioPago.isPending}
+                onClick={() => cambioPago.mutate({ jugadorId: jugador.id, pagado: !pago })}
+                className={`min-h-11 shrink-0 rounded-lg border border-verde-oscuro px-3 text-aclaracion disabled:opacity-60 ${pago ? 'bg-verde-oscuro font-bold text-blanco' : 'bg-blanco text-verde-oscuro'}`}
+              >
+                {pago ? 'Pagó' : 'Falta pagar'}
+              </button>
+            ) : (
+              <span className="shrink-0 text-aclaracion text-secundario">
+                {pago ? 'Pagó' : 'Falta pagar'}
+              </span>
+            )}
+            {cambioPago.error && cambioPago.variables?.jugadorId === jugador.id && (
+              <p role="alert" className="basis-full font-bold text-rojo">
+                {aErrorApi(cambioPago.error).message}
+              </p>
+            )}
           </li>
         ))}
       </ul>
+      {puedeBaja && cambiable && (
+        <BajaPareja pareja={pareja} apellidos={apellidos} torneoId={torneoId} />
+      )}
     </li>
   );
 }
@@ -144,6 +244,7 @@ export function Inscriptos() {
   const torneo = useQuery({ queryKey: ['torneo', id], queryFn: () => verTorneo(id) });
   const parejas = useQuery({ queryKey: ['parejas', id], queryFn: () => listarParejas(id) });
   const confirmadas = parejas.data?.filter((p) => p.estado === 'CONFIRMADA').length ?? 0;
+  const antesDeEmpezar = !!torneo.data && editable(torneo.data.estado);
   return (
     <Pantalla titulo="Inscriptos">
       <nav className="mb-3 grid justify-items-start">
@@ -162,12 +263,19 @@ export function Inscriptos() {
           {(lista) => (
             <ol>
               {lista.map((p, i) => (
-                <FilaPareja key={p.id} pareja={p} numero={i + 1} torneoId={id} />
+                <FilaPareja
+                  key={p.id}
+                  pareja={p}
+                  numero={i + 1}
+                  torneoId={id}
+                  puedeBaja={antesDeEmpezar}
+                />
               ))}
             </ol>
           )}
         </Carga>
       </div>
+      {antesDeEmpezar && torneo.data?.estado !== 'BORRADOR' && <CargaManual torneoId={id} />}
       {torneo.data?.estado === 'INSCRIPCION_ABIERTA' && <CerrarInscripcion torneoId={id} />}
     </Pantalla>
   );
