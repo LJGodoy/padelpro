@@ -2316,8 +2316,12 @@ paths:
                   parejaId:
                     type: string
                     format: uuid
+                  listaDeEspera:
+                    type: boolean
+                    description: Verdadero si el cupo ya estaba completo y la pareja quedó en lista de espera.
                 required:
                   - parejaId
+                  - listaDeEspera
         "400":
           description: VALIDACION
           content:
