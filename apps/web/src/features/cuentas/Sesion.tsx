@@ -17,6 +17,15 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   return <Contexto.Provider value={usuario}>{children}</Contexto.Provider>;
 }
 
+/** Ruta de layout: solo las páginas con cuenta renuevan la sesión; las públicas no. */
+export function ConSesion() {
+  return (
+    <SesionProvider>
+      <Outlet />
+    </SesionProvider>
+  );
+}
+
 /** El usuario con sesión, null si no hay, undefined mientras se comprueba. */
 export const useUsuario = () => useContext(Contexto);
 

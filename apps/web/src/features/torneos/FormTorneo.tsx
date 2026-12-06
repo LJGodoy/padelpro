@@ -48,7 +48,7 @@ interface SeleccionProps extends SelectHTMLAttributes<HTMLSelectElement> {
   ayuda?: string;
 }
 
-function Seleccion({ etiqueta, error, ayuda, id, children, ...resto }: SeleccionProps) {
+export function Seleccion({ etiqueta, error, ayuda, id, children, ...resto }: SeleccionProps) {
   const idCampo = id ?? `sel-${resto.name}`;
   return (
     <div>

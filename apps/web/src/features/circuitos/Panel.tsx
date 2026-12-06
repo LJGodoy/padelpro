@@ -11,7 +11,7 @@ import { useUsuario } from '../cuentas/Sesion';
 import { editarCircuito, listarCircuitos } from './api';
 import { FormCircuito, FormNombre } from './formularios';
 
-const ORDINALES = ['', '1ra', '2da', '3ra', '4ta', '5ta', '6ta', '7ma', '8va'];
+export const ORDINALES = ['', '1ra', '2da', '3ra', '4ta', '5ta', '6ta', '7ma', '8va'];
 
 /** "Pura 6ta" o "Suma 12", como lo escribe la documentación. */
 export const nombreCategoria = (c: Pick<Circuito, 'tipoCategoria' | 'valorCategoria'>) =>
