@@ -8,6 +8,7 @@ export * from './circuitos';
 export * from './errores';
 export * from './fechas';
 export * from './inscripcion';
+export * from './jugadores';
 export * from './parejas';
 export * from './torneos';
 export * from './validacion';
