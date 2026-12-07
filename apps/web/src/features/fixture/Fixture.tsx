@@ -10,7 +10,7 @@ import { Dialogo } from '../../components/Dialogo';
 import { AvisoError, Enlace, Pantalla } from '../cuentas/formulario';
 import { verTorneo } from '../torneos/api';
 import { Estado } from '../torneos/Estado';
-import { aCampoFecha, deCampoFecha, editable, mostrarFecha } from '../torneos/etiquetas';
+import { aCampoFecha, deCampoFecha, editable } from '../torneos/etiquetas';
 import {
   armarFixture,
   finalizarTorneo,
@@ -19,19 +19,12 @@ import {
   moverPartido,
   verFixture,
 } from './api';
-import { CargarResultado, comoTermino, nombrePareja } from './Resultado';
-import type { Aviso, Fixture, ParejaPublica, Partido } from './api';
+import { CargarResultado, nombrePareja } from './Resultado';
+import { Lugar, nombreRonda, SetsPartido, TablaPosiciones, textoHorario } from './Vista';
+import type { Aviso, Fixture, Partido } from './api';
 
 const aErrorApi = (e: unknown) =>
   e instanceof ErrorApi ? e : new ErrorApi('ERROR_INTERNO', 'Algo salió mal. Probá de nuevo.');
-
-const nombreRonda = {
-  DIECISEISAVOS: 'Dieciseisavos',
-  OCTAVOS: 'Octavos',
-  CUARTOS: 'Cuartos',
-  SEMIFINAL: 'Semifinal',
-  FINAL: 'Final',
-};
 
 /** Error del servidor, con el detalle (p. ej. qué torneos comparten canchas) si lo trae. */
 function ErrorFixture({ error }: { error: unknown }) {
@@ -402,10 +395,6 @@ function MoverPartido({
   );
 }
 
-function Lugar({ pareja, origen }: { pareja: ParejaPublica | null; origen?: string | null }) {
-  return pareja ? <>{nombrePareja(pareja)}</> : <i>{origen ?? 'Por definir'}</i>;
-}
-
 function FilaPartido({
   partido,
   canchas,
@@ -433,18 +422,9 @@ function FilaPartido({
         <Lugar pareja={partido.pareja1} origen={partido.origen1} /> vs{' '}
         <Lugar pareja={partido.pareja2} origen={partido.origen2} />
       </p>
-      {partido.sets.length > 0 && (
-        <p>
-          {partido.sets.map((s) => `${s.games1}-${s.games2}`).join(' ')}
-          {comoTermino(partido.resultado)}
-        </p>
-      )}
+      <SetsPartido partido={partido} />
       <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 break-words">
-          {partido.inicio && partido.cancha
-            ? `${mostrarFecha(partido.inicio)} · ${partido.cancha}${partido.complejo ? `, ${partido.complejo}` : ''}`
-            : 'Sin horario'}
-        </p>
+        <p className="min-w-0 break-words">{textoHorario(partido)}</p>
         {puedeMover && (
           <MoverPartido partido={partido} canchas={canchas} torneoId={torneoId} alMover={alMover} />
         )}
@@ -523,28 +503,7 @@ function Contenido({ torneoId }: { torneoId: string }) {
                         const partidos = fixture.partidos.filter((p) => p.zona === z.letra);
                         return (
                           <Tarjeta key={z.letra} titulo={`Zona ${z.letra}`}>
-                            <table className="mt-2 w-full table-fixed text-aclaracion">
-                              <thead>
-                                <tr className="text-left text-secundario">
-                                  <th className="w-7">#</th>
-                                  <th>Pareja</th>
-                                  <th className="w-10">Pts</th>
-                                  <th className="w-10">DS</th>
-                                  <th className="w-10">DG</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {z.posiciones.map((p) => (
-                                  <tr key={p.pareja.id} className="border-t border-linea align-top">
-                                    <td className="py-1">{p.puesto}</td>
-                                    <td className="break-words py-1">{nombrePareja(p.pareja)}</td>
-                                    <td className="py-1">{p.puntos}</td>
-                                    <td className="py-1">{p.diferenciaSets}</td>
-                                    <td className="py-1">{p.diferenciaGames}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                            <TablaPosiciones posiciones={z.posiciones} />
                             <ul className="mt-2">
                               {partidos.map((p) => (
                                 <FilaPartido

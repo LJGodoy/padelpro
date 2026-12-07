@@ -306,3 +306,197 @@ it('ante demasiados intentos (429) pide esperar', async () => {
   fireEvent.click(within(jugador(1)).getByRole('button', { name: 'Buscar' }));
   expect(await screen.findByText(/demasiados intentos seguidos/)).toBeInTheDocument();
 });
+
+// ---- P-12: fixture en la portada y página del circuito ----
+
+const uuid = (n: number) => `6f1c1b0e-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const parejaDe = (n: number) => ({
+  id: uuid(n),
+  jugadores: [
+    { nombre: 'A', apellido: `Uno${n}` },
+    { nombre: 'B', apellido: `Dos${n}` },
+  ],
+});
+const partidoBase = {
+  zona: null,
+  ronda: null,
+  pareja1: null,
+  pareja2: null,
+  origen1: null,
+  origen2: null,
+  complejo: null,
+  cancha: null,
+  canchaId: null,
+  inicio: null,
+  resultado: null,
+  ganador: null,
+  sets: [],
+};
+const fixtureBase = { avisos: [], desactualizado: false, torneosAfectados: [], canchas: [] };
+
+it('la portada con fixture muestra zonas, posiciones, horarios, resultados y llave', async () => {
+  const fixture = {
+    ...fixtureBase,
+    zonas: [
+      {
+        letra: 'A',
+        posiciones: [1, 2].map((n) => ({
+          puesto: n,
+          pareja: parejaDe(n),
+          puntos: 3 - n,
+          diferenciaSets: 0,
+          diferenciaGames: 0,
+          gamesAFavor: 0,
+          clasifica: null,
+        })),
+      },
+    ],
+    partidos: [
+      {
+        ...partidoBase,
+        id: uuid(100),
+        numero: 1,
+        zona: 'A',
+        pareja1: parejaDe(1),
+        pareja2: parejaDe(2),
+        complejo: 'Padel Norte',
+        cancha: 'Cancha 1',
+        inicio: '2099-01-10T19:00:00-03:00',
+        resultado: 'WO',
+        ganador: 1,
+        sets: [
+          { games1: 6, games2: 0 },
+          { games1: 6, games2: 0 },
+        ],
+      },
+      {
+        ...partidoBase,
+        id: uuid(101),
+        numero: 2,
+        ronda: 'FINAL',
+        origen1: '1ro de la zona A',
+        origen2: 'Ganador del partido 1',
+        complejo: 'Padel Norte',
+        cancha: 'Cancha 2',
+        inicio: '2099-01-11T20:00:00-03:00',
+      },
+    ],
+  };
+  api(verTorneo({ estado: 'EN_JUEGO', fixture } as never));
+  abrir('/t/ABC');
+  expect(await screen.findByRole('heading', { name: 'Zona A' })).toBeInTheDocument();
+  expect(screen.getAllByText('Uno1 y Dos1').length).toBeGreaterThan(0);
+  expect(screen.getByText('6-0 6-0 (W.O.)')).toBeInTheDocument();
+  expect(screen.getByText('10/01/2099 19:00 · Cancha 1, Padel Norte')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Final' })).toBeInTheDocument();
+  expect(screen.getByText('1ro de la zona A')).toBeInTheDocument();
+  expect(screen.getByText('11/01/2099 20:00 · Cancha 2, Padel Norte')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /del circuito/ })).toHaveAttribute('href', '/c/apertura');
+});
+
+it('la portada sin fixture no muestra zonas ni llave, pero sí el link al circuito', async () => {
+  api(verTorneo());
+  abrir('/t/ABC');
+  await screen.findByRole('heading', { name: 'Copa Verano' });
+  expect(screen.queryByText('Zonas y llave')).toBeNull();
+  expect(screen.getByRole('link', { name: /del circuito/ })).toHaveAttribute('href', '/c/apertura');
+});
+
+it('una llave de 32 parejas muestra los 31 partidos agrupados por ronda', async () => {
+  const rondas = [
+    ['DIECISEISAVOS', 16],
+    ['OCTAVOS', 8],
+    ['CUARTOS', 4],
+    ['SEMIFINAL', 2],
+    ['FINAL', 1],
+  ] as const;
+  let numero = 0;
+  const partidos = rondas.flatMap(([ronda, cantidad]) =>
+    Array.from({ length: cantidad }, () => {
+      numero += 1;
+      return {
+        ...partidoBase,
+        id: uuid(numero),
+        numero,
+        ronda,
+        origen1: `A${numero}`,
+        origen2: `B${numero}`,
+      };
+    }),
+  );
+  api(verTorneo({ estado: 'EN_JUEGO', fixture: { ...fixtureBase, zonas: [], partidos } } as never));
+  abrir('/t/ABC');
+  for (const [nombre, cantidad] of [
+    ['Dieciseisavos', 16],
+    ['Octavos', 8],
+    ['Cuartos', 4],
+    ['Semifinal', 2],
+    ['Final', 1],
+  ] as const) {
+    const bloque = (await screen.findByRole('heading', { name: nombre })).closest('section')!;
+    expect(within(bloque).getAllByText(/^Partido \d+$/)).toHaveLength(cantidad);
+  }
+  expect(screen.getAllByText(/^Partido \d+$/)).toHaveLength(31);
+});
+
+const circuito = {
+  nombre: 'Apertura',
+  tipoCategoria: 'PURA',
+  valorCategoria: 7,
+  aniosRanking: [2026, 2027],
+  torneos: [
+    { codigo: 'ABC', nombre: 'Copa Verano', tipo: 'MASCULINO', estado: 'EN_JUEGO' },
+    { codigo: 'DEF', nombre: 'Copa Otoño', tipo: 'FEMENINO', estado: 'FINALIZADO' },
+  ],
+};
+const fila = (puesto: number, apellido: string) => ({
+  puesto,
+  nombre: 'Ana',
+  apellido,
+  puntos: 100 - puesto,
+  titulos: 1,
+  finales: 2,
+});
+
+it('el circuito muestra torneos con link y el ranking del primer tipo y el último año', async () => {
+  const simulado = api({
+    'GET /publico/circuitos/apertura': () => json(200, circuito),
+    'GET /publico/circuitos/apertura/ranking?tipo=MASCULINO&anio=2027': () =>
+      json(200, [fila(1, 'Pérez'), fila(1, 'Gómez'), fila(3, 'López')]),
+  });
+  abrir('/c/apertura');
+  expect(await screen.findByRole('heading', { name: 'Apertura' })).toBeInTheDocument();
+  expect(screen.getByText('Pura 7ma')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Copa Verano/ })).toHaveAttribute('href', '/t/ABC');
+  expect(screen.getByText('Femenino · Finalizado')).toBeInTheDocument();
+  expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
+  const puestos = screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((r) => r.firstChild?.textContent);
+  expect(puestos).toEqual(['1', '1', '3']);
+  expect(simulado).toHaveBeenCalledTimes(2);
+});
+
+it('cambiar el tipo o el año vuelve a pedir el ranking con ese filtro', async () => {
+  const simulado = api({
+    'GET /publico/circuitos/apertura': () => json(200, circuito),
+    'GET /publico/circuitos/apertura/ranking?tipo=MASCULINO&anio=2027': () => json(200, []),
+    'GET /publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2027': () => json(200, []),
+    'GET /publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2026': () =>
+      json(200, [fila(1, 'Sosa')]),
+  });
+  abrir('/c/apertura');
+  expect(await screen.findByText('Todavía no hay puntos en este ranking.')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'MIXTO' } });
+  fireEvent.change(screen.getByLabelText('Año'), { target: { value: '2026' } });
+  expect(await screen.findByText('Ana Sosa')).toBeInTheDocument();
+  const pedidos = simulado.mock.calls.map(([url]) => url.replace('/api/v1', ''));
+  expect(pedidos).toContain('/publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2026');
+});
+
+it('un circuito que no existe lo dice claro', async () => {
+  api({ 'GET /publico/circuitos/nada': () => errorApi(404, 'NO_ENCONTRADO', 'No existe.') });
+  abrir('/c/nada');
+  expect(await screen.findByText('No encontramos este circuito')).toBeInTheDocument();
+});
