@@ -13,8 +13,9 @@ const campos = {
 } satisfies Prisma.UsuarioSelect;
 export type CuentaFila = Prisma.UsuarioGetPayload<{ select: typeof campos }>;
 
-// Solo cuentas de dueños: el administrador no se lista ni se suspende a sí mismo.
-const duenos = { rol: 'DUENO' } as const;
+// Solo cuentas de dueños: el administrador no se lista ni se suspende a sí mismo, y las demos
+// (P-14) son de visitantes y se borran solas.
+const duenos = { rol: 'DUENO', demoHasta: null } as const;
 
 @Injectable()
 export class AdminRepositorio {
