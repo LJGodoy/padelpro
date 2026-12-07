@@ -6,5 +6,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["playwright.config.ts"]
+  "include": ["*.ts", "tests/**/*.ts"]
 }
