@@ -8,7 +8,7 @@ import { basename, dirname, resolve } from 'node:path';
 
 const [accion, archivo, urlArg] = process.argv.slice(2);
 // Cliente 17 para poder leer bases 16 y 17 (pg_dump no lee una base más nueva que él).
-const imagen = process.env.PG_IMAGE ?? 'postgres:17';
+const imagen = process.env.PG_IMAGE ?? 'postgres:18';
 const comandos = {
   respaldar: 'pg_dump -Fc --no-owner --no-privileges -f "/b/$ARCHIVO" "$PGURL"',
   restaurar: 'pg_restore --no-owner --no-privileges --exit-on-error -d "$PGURL" "/b/$ARCHIVO"',

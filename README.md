@@ -86,9 +86,10 @@ pnpm respaldo restaurar copia.dump "<URL de la base nueva>"
 ```
 
 - Usá la URL directa (unpooled) de Neon. Guardá el `.dump` fuera del repositorio: contiene todos los datos, incluidos usuarios y hashes.
-- Los clientes de la imagen tienen que ser de la misma versión que la base o más nuevos. Por defecto usa `postgres:17`; si la base es 16 (como la local de Docker), corré con `PG_IMAGE=postgres:16`.
+- Los clientes de la imagen tienen que ser de la misma versión que la base o más nuevos. Por defecto usa `postgres:18`, la versión de Neon; si la base es 16 (como la local de Docker), corré con `PG_IMAGE=postgres:16`.
 - Para restaurar en producción: creá una rama o base vacía en Neon, restaurá ahí, verificá y recién después apuntá `DATABASE_URL` y `DATABASE_URL_UNPOOLED` en Vercel a la nueva.
-- Simulacro hecho el 7/12/2026 en la base local: se respaldó `padelpro`, se restauró en `padelpro_restaurada` y las filas coincidieron en usuarios (2), circuitos (3), torneos (3), parejas (14), partidos (11), puntajes (16), jugadores (27) y la vista `ranking` (16). Todavía no se probó contra Neon.
+- Simulacro hecho el 7/12/2026 en la base local: se respaldó `padelpro`, se restauró en `padelpro_restaurada` y las filas coincidieron en usuarios (2), circuitos (3), torneos (3), parejas (14), partidos (11), puntajes (16), jugadores (27) y la vista `ranking` (16).
+- Prueba con producción hecha el 7/12/2026: se respaldó la base de Neon (PostgreSQL 18), se restauró en una base temporal con `postgres:18` y las 20 tablas y la vista `ranking` coincidieron fila por fila con producción. La base temporal y la copia se borraron después.
 
 ## Documentación
 
