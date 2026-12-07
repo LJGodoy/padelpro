@@ -16,8 +16,12 @@ const claseSelect =
   'min-h-[50px] w-full rounded-lg border border-borde bg-blanco px-3 text-comun text-negro';
 
 function Ranking({ slug, circuito }: { slug: string; circuito: CircuitoPublico }) {
-  // Primero el tipo del primer torneo del circuito; el año más reciente con puntos.
-  const [tipo, setTipo] = useState<TipoTorneo>(circuito.torneos[0]?.tipo ?? tiposTorneo[0]);
+  // Primero el tipo del último torneo finalizado, que es el que tiene puntos (si no hay, el del
+  // primer torneo); el año más reciente con puntos.
+  const [tipo, setTipo] = useState<TipoTorneo>(
+    (circuito.torneos.find((t) => t.estado === 'FINALIZADO') ?? circuito.torneos[0])?.tipo ??
+      tiposTorneo[0],
+  );
   const [anioElegido, setAnio] = useState<number>();
   const anios = [...circuito.aniosRanking].sort((a, b) => b - a);
   const anio = anioElegido ?? anios[0];
