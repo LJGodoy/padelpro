@@ -2038,6 +2038,7 @@ paths:
         - name: fecha
           in: query
           required: true
+          description: Día de 6:00 a 6:00 del siguiente, en hora argentina
           schema:
             type: string
             format: date
@@ -2867,12 +2868,16 @@ components:
               - pago
           minItems: 2
           maxItems: 2
+        jugo:
+          type: boolean
+          description: Ya tiene algún resultado cargado. Una pareja que jugó no se puede reemplazar.
       required:
         - id
         - estado
         - origen
         - inscriptaEn
         - jugadores
+        - jugo
     JugadorManual:
       oneOf:
         - type: object
