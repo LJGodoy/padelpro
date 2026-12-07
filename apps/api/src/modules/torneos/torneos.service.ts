@@ -281,7 +281,12 @@ export class TorneosService {
     await this.repo.quitarBanner(id);
   }
 
-  // Portada pública (RF-09, RF-36). Sin datos de los inscriptos (EC-44).
+  // Id del torneo con página pública (no borrador): lo usa P-12 para leer su fixture.
+  async idPublico(codigo: string): Promise<string> {
+    return (await this.publico(codigo)).id;
+  }
+
+  // Portada pública (RF-09, RF-36). El fixture lo agrega PublicoService (P-12). Sin datos de los inscriptos (EC-44).
   async verPublico(codigo: string, ahora = new Date()): Promise<TorneoPublico> {
     const f = await this.publico(codigo);
     const otros = new Map(
