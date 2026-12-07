@@ -17,4 +17,10 @@ export default tseslint.config(
     linterOptions: { reportUnusedDisableDirectives: 'error' },
     rules: { 'no-console': 'error', '@typescript-eslint/no-explicit-any': 'error' },
   },
+  {
+    // Scripts de línea de comandos: la salida por consola es su interfaz (EC-20 apunta al código de la app).
+    files: ['scripts/**/*.mjs', 'e2e/**/*.mjs'],
+    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+    rules: { 'no-console': 'off' },
+  },
 );
