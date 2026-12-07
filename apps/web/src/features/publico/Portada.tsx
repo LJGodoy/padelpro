@@ -5,6 +5,7 @@ import { PaletaYPelota } from '../../components/PaletaYPelota';
 import { nombreCategoria } from '../circuitos/Panel';
 import { mostrarFecha, nombreEstado, nombreTipo } from '../torneos/etiquetas';
 import { ConTorneo } from './ConTorneo';
+import { FixturePublico } from './FixturePublico';
 
 const Dato = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
   <div>
@@ -92,6 +93,13 @@ export function Portada() {
                     <b>{nombreEstado[t.estado]}.</b> Este torneo ya no recibe inscripciones.
                   </p>
                 )}
+                <Link
+                  to={`/c/${t.circuito.slug}`}
+                  className="mt-4 flex min-h-11 items-center underline"
+                >
+                  Ver torneos y ranking del circuito
+                </Link>
+                {t.fixture && <FixturePublico fixture={t.fixture} />}
               </div>
             </div>
           </main>

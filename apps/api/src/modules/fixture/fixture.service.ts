@@ -101,34 +101,27 @@ export class FixtureService {
   async ver(duenoId: string, torneoId: string, ahora = new Date()): Promise<Fixture> {
     await this.delDueno(duenoId, torneoId);
     const f = await this.repo.leer(torneoId);
-    const partidos = this.partidos(f);
-    const tablas = posiciones(
-      f.zonas.map((z) => ({
-        id: z.id,
-        parejas: z.parejas.map((p) => ({ id: p.id, sorteo: p.sorteo ?? 0 })),
-      })),
-      f.partidos.map(aEstado),
-    );
     return {
-      zonas: f.zonas.map((z, i) => ({
-        letra: z.letra,
-        posiciones: tablas[i].map((fila, k) => ({
-          puesto: k + 1,
-          pareja: aPublica(z.parejas.find((p) => p.id === fila.id)!),
-          puntos: fila.puntos,
-          diferenciaSets: fila.difSets,
-          diferenciaGames: fila.difGames,
-          gamesAFavor: fila.gamesFavor,
-          clasifica: fila.clasifica,
-        })),
-      })),
-      partidos,
+      ...this.zonasYPartidos(f),
       avisos: await this.avisos(duenoId, f),
       desactualizado: f.zonas.length > 0 && f.desactualizado,
       torneosAfectados: await this.afectados(duenoId, torneoId, ahora),
       canchas: f.canchas
         .map(({ cancha: c }) => ({ id: c.id, nombre: c.nombre, complejo: c.complejo.nombre }))
         .sort((a, b) => a.complejo.localeCompare(b.complejo) || a.nombre.localeCompare(b.nombre)),
+    };
+  }
+
+  // P-12: lo mismo que ve el dueño en zonas y partidos; avisos, canchas y torneos afectados son
+  // cosa de quien organiza. Sin chequeo de dueño: quien llama ya validó el código público.
+  async verPublico(torneoId: string): Promise<Fixture> {
+    const f = await this.repo.leer(torneoId);
+    return {
+      ...this.zonasYPartidos(f),
+      avisos: [],
+      desactualizado: false,
+      torneosAfectados: [],
+      canchas: [],
     };
   }
 
@@ -392,6 +385,31 @@ export class FixtureService {
       todos.filter((u) => definidos.has(u.id)),
       todos,
     );
+  }
+
+  private zonasYPartidos(f: FixtureFila): Pick<Fixture, 'zonas' | 'partidos'> {
+    const tablas = posiciones(
+      f.zonas.map((z) => ({
+        id: z.id,
+        parejas: z.parejas.map((p) => ({ id: p.id, sorteo: p.sorteo ?? 0 })),
+      })),
+      f.partidos.map(aEstado),
+    );
+    return {
+      zonas: f.zonas.map((z, i) => ({
+        letra: z.letra,
+        posiciones: tablas[i].map((fila, k) => ({
+          puesto: k + 1,
+          pareja: aPublica(z.parejas.find((p) => p.id === fila.id)!),
+          puntos: fila.puntos,
+          diferenciaSets: fila.difSets,
+          diferenciaGames: fila.difGames,
+          gamesAFavor: fila.gamesFavor,
+          clasifica: fila.clasifica,
+        })),
+      })),
+      partidos: this.partidos(f),
+    };
   }
 
   private partidos(f: FixtureFila): Fixture['partidos'] {

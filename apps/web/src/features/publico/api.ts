@@ -1,13 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  circuitoPublicoSchema,
+  filaRankingSchema,
   inscripcionRespuestaSchema,
   jugadorEncontradoSchema,
   torneoPublicoSchema,
 } from '@padelpro/shared';
-import type { InscripcionEntrada } from '@padelpro/shared';
+import type { InscripcionEntrada, TipoTorneo } from '@padelpro/shared';
 import { ErrorApi, pedir } from '../../api/cliente';
 
 const ruta = (codigo: string) => `/publico/torneos/${encodeURIComponent(codigo)}`;
+const rutaCircuito = (slug: string) => `/publico/circuitos/${encodeURIComponent(slug)}`;
+
+export const verCircuitoPublico = async (slug: string) =>
+  circuitoPublicoSchema.parse(await pedir(rutaCircuito(slug)));
+/** Sin año, la API usa el año en curso. */
+export const verRanking = async (slug: string, tipo: TipoTorneo, anio?: number) =>
+  filaRankingSchema
+    .array()
+    .parse(await pedir(`${rutaCircuito(slug)}/ranking?tipo=${tipo}${anio ? `&anio=${anio}` : ''}`));
 
 export const verTorneoPublico = async (codigo: string) =>
   torneoPublicoSchema.parse(await pedir(ruta(codigo)));

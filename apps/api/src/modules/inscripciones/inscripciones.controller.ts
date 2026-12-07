@@ -17,7 +17,6 @@ import {
   type InscripcionEntrada,
   type InscripcionRespuesta,
   type JugadorEncontrado,
-  type TorneoPublico,
 } from '@padelpro/shared';
 import { ipDelVisitante } from '../../common/ip-visitante';
 import { Publica } from '../../common/sesion';
@@ -44,11 +43,6 @@ export class InscripcionesController {
     private readonly inscripciones: InscripcionesService,
     private readonly torneos: TorneosService,
   ) {}
-
-  @Get('torneos/:codigo')
-  verTorneo(@Param('codigo') codigo: string): Promise<TorneoPublico> {
-    return this.torneos.verPublico(codigo);
-  }
 
   // Cada imagen nueva tiene otro id (docs/api.md 2.8): la copia del navegador y de Vercel no vence.
   // Solo en la respuesta correcta: un 404 no se guarda.

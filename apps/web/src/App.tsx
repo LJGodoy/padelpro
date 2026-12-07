@@ -12,6 +12,7 @@ import { ConSesion, RutaPrivada } from './features/cuentas/Sesion';
 import { Fixture } from './features/fixture/Fixture';
 import { Inscriptos } from './features/inscriptos/Inscriptos';
 import { Jugadores } from './features/jugadores/Jugadores';
+import { Circuito } from './features/publico/Circuito';
 import { Inscripcion } from './features/publico/Inscripcion';
 import { Portada } from './features/publico/Portada';
 import { DetalleTorneo } from './features/torneos/DetalleTorneo';
@@ -29,6 +30,7 @@ export function App() {
       <Routes>
         <Route path="/t/:codigo" element={<Portada />} />
         <Route path="/t/:codigo/inscripcion" element={<Inscripcion />} />
+        <Route path="/c/:slug" element={<Circuito />} />
         <Route element={<ConSesion />}>
           <Route path="/" element={<Inicio />} />
           <Route path="/ingresar" element={<Ingresar />} />
