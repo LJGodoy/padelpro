@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { dniSchema, jugadorSoyNuevoSchema, sexos } from '@padelpro/shared';
 import type { Jugador } from '@padelpro/shared';
 import { ErrorApi } from '../../api/cliente';
@@ -8,7 +8,7 @@ import { Campo } from '../../components/Campo';
 import { AvisoError } from '../cuentas/formulario';
 import { ORDINALES } from '../circuitos/Panel';
 import { Seleccion } from '../torneos/FormTorneo';
-import { buscarEnMisJugadores, cargarPareja } from './api';
+import { buscarEnMisJugadores, cargarPareja, reemplazarPareja } from './api';
 import type { JugadorManual, Pareja } from './api';
 
 interface Datos {
@@ -142,18 +142,32 @@ function DatosJugador({
   );
 }
 
-/** CU-09 / RF-10, RF-15, RF-17: el dueño carga una pareja a mano. Con cupo queda confirmada; si no, anotada al final. */
-export function CargaManual({ torneoId }: { torneoId: string }) {
+/**
+ * CU-09 / RF-10, RF-15, RF-17: el dueño carga una pareja a mano. Con cupo queda confirmada; si no, anotada al final.
+ * Con reemplazoDe (CU-10, RF-18) el formulario va abierto y la pareja nueva toma el lugar de esa.
+ */
+export function CargaManual({
+  torneoId,
+  reemplazoDe,
+  alTerminar,
+}: {
+  torneoId: string;
+  reemplazoDe?: string;
+  alTerminar?: () => void;
+}) {
   const cliente = useQueryClient();
-  const [abierto, setAbierto] = useState(false);
+  const idTitulo = useId();
+  const [abierto, setAbierto] = useState(!!reemplazoDe);
   const [datos, setDatos] = useState<[Datos, Datos]>([vacio(), vacio()]);
   const [errores, setErrores] = useState<(string | undefined)[]>([]);
   const [resultado, setResultado] = useState<Pareja>();
   const carga = useMutation({
-    mutationFn: (jugadores: JugadorManual[]) => cargarPareja(torneoId, jugadores),
+    mutationFn: (jugadores: JugadorManual[]) =>
+      reemplazoDe ? reemplazarPareja(reemplazoDe, jugadores) : cargarPareja(torneoId, jugadores),
     onSuccess: (pareja) => {
       setResultado(pareja);
       setAbierto(false);
+      alTerminar?.();
       setDatos([vacio(), vacio()]);
       void cliente.invalidateQueries({ queryKey: ['parejas', torneoId] });
       void cliente.invalidateQueries({ queryKey: ['torneo', torneoId] });
@@ -189,9 +203,9 @@ export function CargaManual({ torneoId }: { torneoId: string }) {
     setDatos((prev) => (i === 0 ? [d, prev[1]] : [prev[0], d]));
   };
   return (
-    <section aria-labelledby="titulo-carga" className="mt-6">
-      <h2 id="titulo-carga" className="text-subtitulo">
-        Cargar una pareja
+    <section aria-labelledby={idTitulo} className={reemplazoDe ? 'mt-3' : 'mt-6'}>
+      <h2 id={idTitulo} className="text-subtitulo">
+        {reemplazoDe ? 'Reemplazar la pareja' : 'Cargar una pareja'}
       </h2>
       {resultado && (
         <p role="status" className="my-2 rounded-lg border-2 border-verde-oscuro p-3 font-bold">
@@ -223,7 +237,7 @@ export function CargaManual({ torneoId }: { torneoId: string }) {
           <div className="mt-4 grid gap-2.5">
             <AvisoError error={error || null} />
             <Boton type="submit" enviando={carga.isPending}>
-              Cargar pareja
+              {reemplazoDe ? 'Reemplazar pareja' : 'Cargar pareja'}
             </Boton>
             <Boton
               variante="secundario"
@@ -231,6 +245,7 @@ export function CargaManual({ torneoId }: { torneoId: string }) {
               onClick={() => {
                 setAbierto(false);
                 carga.reset();
+                alTerminar?.();
               }}
             >
               Cancelar

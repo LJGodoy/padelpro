@@ -237,3 +237,225 @@ it('con el fixture desactualizado avisa y no deja iniciar', async () => {
     (screen.getByRole('button', { name: 'Iniciar torneo' }) as HTMLButtonElement).disabled,
   ).toBe(true);
 });
+
+// --- P-11: resultados y cierre ---
+const enJuego = { ...torneo, estado: 'EN_JUEGO' };
+const jugando = {
+  [`GET /torneos/${torneo.id}`]: () => json(200, enJuego),
+};
+const ponerSet = (n: number, g1: string, g2: string) => {
+  const d = within(dialogo());
+  fireEvent.change(d.getByLabelText(`Set ${n}, games de Ruiz y Peralta`), {
+    target: { value: g1 },
+  });
+  fireEvent.change(d.getByLabelText(`Set ${n}, games de Sosa y Medina`), { target: { value: g2 } });
+};
+const abrirResultado = async () => {
+  abrir();
+  fireEvent.click(await screen.findByRole('button', { name: 'Cargar resultado del partido 1' }));
+};
+const guardarResultado = () =>
+  fireEvent.click(within(dialogo()).getByRole('button', { name: 'Guardar resultado' }));
+const conResultado = (extra: object) => ({
+  ...fixture,
+  partidos: [{ ...fixture.partidos[0], ...extra }, fixture.partidos[1]],
+});
+
+it('solo ofrece cargar resultados con el torneo en juego y con las dos parejas conocidas', async () => {
+  simularApi(base);
+  abrir();
+  await screen.findByRole('heading', { name: 'Zona A' });
+  expect(screen.queryByRole('button', { name: /Cargar resultado/ })).toBeNull();
+});
+
+it('carga un resultado normal, lo muestra y manda los sets', async () => {
+  const f = simularApi({
+    ...base,
+    ...jugando,
+    [`PUT /partidos/${id(61)}/resultado`]: () =>
+      json(
+        200,
+        conResultado({
+          resultado: 'NORMAL',
+          ganador: 1,
+          sets: [
+            { games1: 6, games2: 4 },
+            { games1: 6, games2: 2 },
+          ],
+        }),
+      ),
+  });
+  await abrirResultado();
+  ponerSet(1, '6', '4');
+  ponerSet(2, '6', '2');
+  // Ganó 2-0: no hay tercer set.
+  expect(within(dialogo()).queryByLabelText(/Set 3/)).toBeNull();
+  guardarResultado();
+  await screen.findByText('6-4 6-2');
+  expect(f).toHaveBeenCalledWith(
+    `/api/v1/partidos/${id(61)}/resultado`,
+    expect.objectContaining({
+      method: 'PUT',
+      body: JSON.stringify({
+        tipo: 'NORMAL',
+        sets: [
+          { games1: 6, games2: 4 },
+          { games1: 6, games2: 2 },
+        ],
+      }),
+    }),
+  );
+  expect(screen.getByRole('button', { name: 'Corregir el partido 1' })).toBeTruthy();
+});
+
+it('con un set a 1 pide el tercero y valida los sets sin llamar a la API', async () => {
+  const f = simularApi({ ...base, ...jugando });
+  await abrirResultado();
+  ponerSet(1, '6', '5');
+  ponerSet(2, '6', '2');
+  guardarResultado();
+  await within(dialogo()).findByText(/Set 1: no es un resultado válido/);
+  ponerSet(1, '6', '4');
+  ponerSet(2, '4', '6');
+  within(dialogo()).getByLabelText('Set 3, games de Ruiz y Peralta');
+  guardarResultado();
+  await within(dialogo()).findByText(/Falta el set 3/);
+  ponerSet(3, '7', '6');
+  expect(within(dialogo()).queryByText(/Falta el set 3/)).toBeNull();
+  expect(f.mock.calls.filter(([, i]) => i?.method === 'PUT')).toHaveLength(0);
+});
+
+it('carga un W.O. con la pareja que no se presentó', async () => {
+  const f = simularApi({
+    ...base,
+    ...jugando,
+    [`PUT /partidos/${id(61)}/resultado`]: () =>
+      json(
+        200,
+        conResultado({
+          resultado: 'WO',
+          ganador: 1,
+          sets: [
+            { games1: 6, games2: 0 },
+            { games1: 6, games2: 0 },
+          ],
+        }),
+      ),
+  });
+  await abrirResultado();
+  fireEvent.click(within(dialogo()).getByLabelText('W.O.'));
+  guardarResultado();
+  await within(dialogo()).findByText('Elegí qué pareja no se presentó.');
+  fireEvent.click(within(dialogo()).getByLabelText('Sosa y Medina'));
+  guardarResultado();
+  await screen.findByText('6-0 6-0 (W.O.)');
+  expect(f).toHaveBeenCalledWith(
+    `/api/v1/partidos/${id(61)}/resultado`,
+    expect.objectContaining({ body: JSON.stringify({ tipo: 'WO', ganador: 1 }) }),
+  );
+});
+
+it('carga un abandono con los sets jugados y el que estaba en juego', async () => {
+  const f = simularApi({
+    ...base,
+    ...jugando,
+    [`PUT /partidos/${id(61)}/resultado`]: () => json(200, fixture),
+  });
+  await abrirResultado();
+  fireEvent.click(within(dialogo()).getByLabelText('Abandono'));
+  ponerSet(1, '6', '4');
+  ponerSet(2, '2', '3');
+  fireEvent.click(within(dialogo()).getByLabelText('Ruiz y Peralta'));
+  guardarResultado();
+  await waitFor(() =>
+    expect(f).toHaveBeenCalledWith(
+      `/api/v1/partidos/${id(61)}/resultado`,
+      expect.objectContaining({
+        body: JSON.stringify({
+          tipo: 'ABANDONO',
+          ganador: 2,
+          sets: [
+            { games1: 6, games2: 4 },
+            { games1: 2, games2: 3 },
+          ],
+        }),
+      }),
+    ),
+  );
+});
+
+it('con RESULTADOS_AFECTADOS lista lo que se borra y repite con la confirmación', async () => {
+  let intentos = 0;
+  const f = simularApi({
+    ...base,
+    ...jugando,
+    [`PUT /partidos/${id(61)}/resultado`]: () =>
+      ++intentos === 1
+        ? errorApi(409, 'RESULTADOS_AFECTADOS', 'Se borrarían resultados.', [
+            { field: 'partidos', message: 'Partido 2: Final' },
+          ] as never)
+        : json(200, fixture),
+  });
+  await abrirResultado();
+  ponerSet(1, '6', '4');
+  ponerSet(2, '6', '2');
+  guardarResultado();
+  await within(dialogo()).findByText('Partido 2: Final');
+  fireEvent.click(within(dialogo()).getByRole('button', { name: 'Borrar y guardar' }));
+  await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+  const cuerpos = f.mock.calls
+    .filter(([, i]) => i?.method === 'PUT')
+    .map(([, i]) => JSON.parse(String(i?.body)));
+  expect(cuerpos).toHaveLength(2);
+  expect(cuerpos[0].confirmarBorrado).toBeUndefined();
+  expect(cuerpos[1].confirmarBorrado).toBe(true);
+});
+
+it('muestra los avisos de superposición que devuelve el resultado', async () => {
+  simularApi({
+    ...base,
+    ...jugando,
+    [`PUT /partidos/${id(61)}/resultado`]: () =>
+      json(200, {
+        ...fixture,
+        avisos: [{ codigo: 'PARTIDOS_SUPERPUESTOS', mensaje: 'Vera juega dos partidos a la vez.' }],
+      }),
+  });
+  await abrirResultado();
+  ponerSet(1, '6', '4');
+  ponerSet(2, '6', '2');
+  guardarResultado();
+  await screen.findByText('Vera juega dos partidos a la vez.');
+});
+
+it('finaliza el torneo tras confirmar y después no deja corregir', async () => {
+  const f = simularApi({
+    ...base,
+    [`GET /torneos/${torneo.id}`]: () => json(200, enJuego),
+    [`POST /torneos/${torneo.id}/finalizar`]: () => json(200, { ...torneo, estado: 'FINALIZADO' }),
+  });
+  abrir();
+  await screen.findByRole('button', { name: 'Cargar resultado del partido 1' });
+  fireEvent.click(screen.getByRole('button', { name: 'Finalizar torneo' }));
+  fireEvent.click(within(dialogo()).getByRole('button', { name: 'Finalizar torneo' }));
+  await screen.findByText('Este torneo ya no admite cambios.');
+  expect(f).toHaveBeenCalledWith(
+    `/api/v1/torneos/${torneo.id}/finalizar`,
+    expect.objectContaining({ method: 'POST' }),
+  );
+  expect(screen.queryByRole('button', { name: /resultado|Corregir/ })).toBeNull();
+});
+
+it('al finalizar con resultados faltantes muestra el error', async () => {
+  simularApi({
+    ...base,
+    ...jugando,
+    [`POST /torneos/${torneo.id}/finalizar`]: () =>
+      errorApi(409, 'ESTADO_INVALIDO', 'Faltan cargar resultados.'),
+  });
+  abrir();
+  await screen.findByRole('button', { name: 'Finalizar torneo' });
+  fireEvent.click(screen.getByRole('button', { name: 'Finalizar torneo' }));
+  fireEvent.click(within(dialogo()).getByRole('button', { name: 'Finalizar torneo' }));
+  await within(dialogo()).findByText('Faltan cargar resultados.');
+});

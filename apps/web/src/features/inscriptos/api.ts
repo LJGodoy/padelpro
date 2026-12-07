@@ -24,6 +24,9 @@ export const buscarEnMisJugadores = async (dni: string) => {
 };
 export const cargarPareja = async (torneoId: string, jugadores: JugadorManual[]) =>
   parejaSchema.parse(await pedir(`/torneos/${torneoId}/parejas`, 'POST', { jugadores }));
+/** RF-18: otra pareja toma el lugar de una que todavía no jugó. */
+export const reemplazarPareja = async (id: string, jugadores: JugadorManual[]) =>
+  parejaSchema.parse(await pedir(`/parejas/${id}/reemplazo`, 'POST', { jugadores }));
 export const darDeBajaPareja = async (id: string) => {
   await pedir(`/parejas/${id}`, 'DELETE');
 };

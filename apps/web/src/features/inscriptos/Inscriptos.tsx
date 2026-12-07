@@ -21,15 +21,17 @@ import type { Pareja } from './api';
 const aErrorApi = (e: unknown) =>
   e instanceof ErrorApi ? e : new ErrorApi('ERROR_INTERNO', 'Algo salió mal. Probá de nuevo.');
 
-/** CU-10: da de baja una pareja antes de que empiece el torneo, con confirmación. */
+/** CU-10: da de baja una pareja, con confirmación. Con el torneo en juego pierde por W.O. lo que le queda. */
 function BajaPareja({
   pareja,
   apellidos,
   torneoId,
+  enJuego,
 }: {
   pareja: Pareja;
   apellidos: string;
   torneoId: string;
+  enJuego: boolean;
 }) {
   const cliente = useQueryClient();
   const [abierto, setAbierto] = useState(false);
@@ -39,6 +41,7 @@ function BajaPareja({
       setAbierto(false);
       void cliente.invalidateQueries({ queryKey: ['parejas', torneoId] });
       void cliente.invalidateQueries({ queryKey: ['torneo', torneoId] });
+      void cliente.invalidateQueries({ queryKey: ['fixture', torneoId] });
     },
     onError: (e) => {
       if (aErrorApi(e).code === 'ESTADO_INVALIDO') {
@@ -69,7 +72,14 @@ function BajaPareja({
         onCancelar={cerrar}
       >
         <AvisoError error={baja.error && aErrorApi(baja.error)} />
-        <p>{apellidos} sale de la lista y se libera su lugar. Esto no se puede deshacer.</p>
+        {enJuego ? (
+          <p>
+            El torneo ya empezó: {apellidos} pierde por W.O. todos los partidos que le quedan. Esto
+            no se puede deshacer.
+          </p>
+        ) : (
+          <p>{apellidos} sale de la lista y se libera su lugar. Esto no se puede deshacer.</p>
+        )}
       </Dialogo>
     </>
   );
@@ -81,13 +91,18 @@ function FilaPareja({
   numero,
   torneoId,
   puedeBaja,
+  puedeReemplazar,
+  enJuego,
 }: {
   pareja: Pareja;
   numero: number;
   torneoId: string;
   puedeBaja: boolean;
+  puedeReemplazar: boolean;
+  enJuego: boolean;
 }) {
   const cliente = useQueryClient();
+  const [reemplazando, setReemplazando] = useState(false);
   const confirmada = pareja.estado === 'CONFIRMADA';
   const cambiable = confirmada || pareja.estado === 'ANOTADA';
   const cambio = useMutation({
@@ -187,8 +202,34 @@ function FilaPareja({
           </li>
         ))}
       </ul>
-      {puedeBaja && cambiable && (
-        <BajaPareja pareja={pareja} apellidos={apellidos} torneoId={torneoId} />
+      {cambiable && !reemplazando && (
+        <div className="flex flex-wrap gap-x-5">
+          {puedeReemplazar && (
+            <button
+              type="button"
+              aria-label={`Reemplazar a ${apellidos}`}
+              onClick={() => setReemplazando(true)}
+              className="mt-1 min-h-11 text-verde-oscuro underline"
+            >
+              Reemplazar
+            </button>
+          )}
+          {puedeBaja && (
+            <BajaPareja
+              pareja={pareja}
+              apellidos={apellidos}
+              torneoId={torneoId}
+              enJuego={enJuego}
+            />
+          )}
+        </div>
+      )}
+      {reemplazando && (
+        <CargaManual
+          torneoId={torneoId}
+          reemplazoDe={pareja.id}
+          alTerminar={() => setReemplazando(false)}
+        />
       )}
     </li>
   );
@@ -245,6 +286,7 @@ export function Inscriptos() {
   const parejas = useQuery({ queryKey: ['parejas', id], queryFn: () => listarParejas(id) });
   const confirmadas = parejas.data?.filter((p) => p.estado === 'CONFIRMADA').length ?? 0;
   const antesDeEmpezar = !!torneo.data && editable(torneo.data.estado);
+  const enJuego = torneo.data?.estado === 'EN_JUEGO';
   return (
     <Pantalla titulo="Inscriptos">
       <nav className="mb-3 grid justify-items-start">
@@ -268,7 +310,9 @@ export function Inscriptos() {
                   pareja={p}
                   numero={i + 1}
                   torneoId={id}
-                  puedeBaja={antesDeEmpezar}
+                  puedeBaja={antesDeEmpezar || enJuego}
+                  puedeReemplazar={(antesDeEmpezar || enJuego) && !p.jugo}
+                  enJuego={enJuego}
                 />
               ))}
             </ol>

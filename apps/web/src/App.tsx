@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Route, Routes } from 'react-router';
 import { Admin } from './features/admin/Admin';
+import { Agenda } from './features/agenda/Agenda';
 import { Complejos } from './features/circuitos/Complejos';
 import { Panel } from './features/circuitos/Panel';
 import { Inicio } from './features/cuentas/Inicio';
@@ -36,6 +37,7 @@ export function App() {
             <Route path="/panel" element={<Panel />} />
             <Route path="/jugadores" element={<Jugadores />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/agenda" element={<Agenda />} />
             <Route path="/complejos" element={<Complejos />} />
             <Route path="/circuitos/:id" element={<ListaTorneos />} />
             <Route path="/torneos/nuevo" element={<NuevoTorneo />} />
