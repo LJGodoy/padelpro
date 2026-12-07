@@ -469,7 +469,9 @@ describe('POST /publico/torneos/{codigo}/parejas', () => {
 
   it('ADR-10: a la inscripción número 11 en una hora responde DEMASIADAS_PETICIONES', async () => {
     for (let i = 0; i < 10; i++) {
-      expect((await inscribir('no-existe', nuevo('30111222'), nuevo('30111333'))).status).toBe(404);
+      expect((await inscribir('x'.repeat(20), nuevo('30111222'), nuevo('30111333'))).status).toBe(
+        404,
+      );
     }
     expect(error(await inscribir(codigos.abierto, nuevo('30111222'), nuevo('30111333')))).toEqual([
       429,

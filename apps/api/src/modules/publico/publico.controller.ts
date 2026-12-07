@@ -7,7 +7,7 @@ import {
   type TorneoPublico,
 } from '@padelpro/shared';
 import { Publica } from '../../common/sesion';
-import { PipeZod } from '../../common/validacion';
+import { PipeZod, pipeRuta } from '../../common/validacion';
 import { PublicoService } from './publico.service';
 
 interface Respuesta {
@@ -18,6 +18,10 @@ interface Respuesta {
 const CACHE = 'public, max-age=0, s-maxage=30';
 const conCache = (res: Respuesta): void => res.setHeader('Cache-Control', CACHE);
 
+// randomBytes(15) en base64url (torneos.service) y slugDe (circuitos.service, hasta 120).
+export const pipeCodigo = pipeRuta(/^[A-Za-z0-9_-]{20}$/, 'ese torneo');
+const pipeSlug = pipeRuta(/^(?!.{121})[a-z0-9]+(?:-[a-z0-9]+)*$/, 'ese circuito');
+
 @Publica()
 @Controller('publico')
 export class PublicoController {
@@ -25,7 +29,7 @@ export class PublicoController {
 
   @Get('torneos/:codigo')
   verTorneo(
-    @Param('codigo') codigo: string,
+    @Param('codigo', pipeCodigo) codigo: string,
     @Res({ passthrough: true }) res: Respuesta,
   ): Promise<TorneoPublico> {
     conCache(res);
@@ -34,7 +38,7 @@ export class PublicoController {
 
   @Get('circuitos/:slug')
   verCircuito(
-    @Param('slug') slug: string,
+    @Param('slug', pipeSlug) slug: string,
     @Res({ passthrough: true }) res: Respuesta,
   ): Promise<CircuitoPublico> {
     conCache(res);
@@ -43,7 +47,7 @@ export class PublicoController {
 
   @Get('circuitos/:slug/ranking')
   ranking(
-    @Param('slug') slug: string,
+    @Param('slug', pipeSlug) slug: string,
     @Query(new PipeZod(rankingFiltroSchema)) filtro: RankingFiltro,
     @Res({ passthrough: true }) res: Respuesta,
   ): Promise<FilaRanking[]> {

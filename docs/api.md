@@ -162,6 +162,12 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 > * GET /publico/circuitos/{slug}/ranking sin `anio` usa el año en curso. `aniosRanking` lista, de mayor a menor, los años con puntos.
 > * Un circuito cuyo dueño está suspendido sigue visible (CU-17).
 
+> **Precisiones de P-13 (7 de diciembre de 2026):**
+>
+> * Todas las respuestas llevan `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer`, y no llevan `X-Powered-By`.
+> * Salvo las tres consultas públicas (s-maxage de 30 segundos) y los banners (inmutables), toda respuesta lleva `Cache-Control: private, no-store`, incluidas las que fijan la cookie de sesión.
+> * Un `codigo` de torneo o un `slug` de circuito con formato imposible responde 404 NO\_ENCONTRADO, igual que uno inexistente.
+
 ### **2.9 Sistema**
 
 | Operación | Qué hace | Requisitos |

@@ -21,6 +21,7 @@ import {
 import { ipDelVisitante } from '../../common/ip-visitante';
 import { Publica } from '../../common/sesion';
 import { PipeZod } from '../../common/validacion';
+import { pipeCodigo } from '../publico/publico.controller';
 import { TorneosService } from '../torneos/torneos.service';
 import { InscripcionesService } from './inscripciones.service';
 
@@ -59,7 +60,7 @@ export class InscripcionesController {
   @Post('torneos/:codigo/buscar-jugador')
   @HttpCode(200)
   buscarJugador(
-    @Param('codigo') codigo: string,
+    @Param('codigo', pipeCodigo) codigo: string,
     @Body(new PipeZod(buscarJugadorSchema)) datos: BuscarJugador,
     @Req() req: Peticion,
   ): Promise<JugadorEncontrado> {
@@ -68,7 +69,7 @@ export class InscripcionesController {
 
   @Post('torneos/:codigo/parejas')
   inscribir(
-    @Param('codigo') codigo: string,
+    @Param('codigo', pipeCodigo) codigo: string,
     @Body(new PipeZod(inscripcionEntradaSchema)) datos: InscripcionEntrada,
     @Req() req: Peticion,
   ): Promise<InscripcionRespuesta> {
