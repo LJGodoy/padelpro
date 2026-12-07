@@ -22,6 +22,8 @@ export const usuarioSchema = z.object({
   apellido: z.string(),
   email: z.string().email(),
   telefono: z.string().nullable(),
+  // Cuenta de demostración: hasta cuándo existe. null en las cuentas reales.
+  demoHasta: z.string().nullable().default(null),
 });
 export type Usuario = z.infer<typeof usuarioSchema>;
 
