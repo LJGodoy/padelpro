@@ -155,6 +155,13 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 > * POST parejas con "Ya jugué" y un DNI que no está en el listado responde 400 VALIDACION en el campo `jugadores.N.dni`.
 > * Los detalles de los errores van en estos campos: DNI\_EN\_LISTADO en `jugadores.N.dni`; JUGADOR\_YA\_INSCRIPTO y NO\_CUMPLE\_REGLAS en `jugadores.N` si es un jugador, o en `jugadores` si es la pareja.
 
+> **Precisiones de P-12 (7 de diciembre de 2026):**
+>
+> * GET /publico/circuitos/{slug}, GET /publico/circuitos/{slug}/ranking y GET /publico/torneos/{codigo} se sirven con `Cache-Control: public, max-age=0, s-maxage=30` (ADR-15).
+> * GET /publico/torneos/{codigo} trae el fixture desde que el torneo está en juego, y `null` antes. En la consulta pública, `avisos`, `canchas` y `torneosAfectados` van vacíos y `desactualizado` es `false`.
+> * GET /publico/circuitos/{slug}/ranking sin `anio` usa el año en curso. `aniosRanking` lista, de mayor a menor, los años con puntos.
+> * Un circuito cuyo dueño está suspendido sigue visible (CU-17).
+
 ### **2.9 Sistema**
 
 | Operación | Qué hace | Requisitos |
