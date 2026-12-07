@@ -260,6 +260,14 @@ function Detalle({ torneo }: { torneo: Torneo }) {
               Ver inscriptos
             </Link>
           )}
+          {torneo.estado !== 'BORRADOR' && (
+            <Link
+              to={`/torneos/${torneo.id}/fixture`}
+              className="flex min-h-[50px] w-full items-center justify-center rounded-lg border border-verde-oscuro bg-blanco px-4 text-boton text-verde-oscuro"
+            >
+              Fixture
+            </Link>
+          )}
           {puedeAbrir && <AbrirInscripcion torneo={torneo} deshabilitado={false} />}
           {(puedeEditar || torneo.estado === 'EN_JUEGO') && <CancelarTorneo torneo={torneo} />}
           {puedeEditar ? (

@@ -5,6 +5,7 @@ import {
   BANNER_ANCHO_MAXIMO,
   type AbrirInscripcion,
   type Aviso,
+  type EstadoTorneo,
   type Torneo,
   type TorneoEdicion,
   type TorneoEntrada,
@@ -240,6 +241,18 @@ export class TorneosService {
     ahora: Date,
   ): void {
     controlarAntesDeEmpezar(estadoEfectivo(t, ahora));
+  }
+
+  // Para el fixture (P-10), que lee los torneos bloqueados.
+  estadoAlDia(t: { estado: EstadoTorneo; inscripcionCierraEn: Date }, ahora: Date): EstadoTorneo {
+    return estadoEfectivo(t, ahora);
+  }
+
+  estadoAlIniciar(
+    t: { estado: EstadoTorneo; inscripcionCierraEn: Date },
+    ahora: Date,
+  ): EstadoTorneo {
+    return transicionar(estadoEfectivo(t, ahora), 'iniciar');
   }
 
   // RF-36: se puede cambiar o quitar en cualquier estado. imagen es null si pasó el tamaño máximo.

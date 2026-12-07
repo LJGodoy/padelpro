@@ -111,6 +111,18 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | PUT /partidos/{id}/resultado | Carga o corrige un resultado. Actualiza las posiciones y la llave. Si la corrección borra resultados posteriores, pide confirmación. | RF-25, RF-26 |
 | GET /agenda | Muestra los partidos de un complejo en un día, de todos los torneos, en una sola lista por horario y cancha. | RF-38 |
 
+> **Precisiones de P-10 (6 de diciembre de 2026):**
+>
+> * GET /torneos/{id}/fixture sin fixture armado responde 200 con `zonas` y `partidos` vacíos. Las posiciones se ordenan por el número de sorteo mientras no haya resultados, y `clasifica` es null.
+> * El Fixture suma tres campos: `desactualizado` (cambiaron las parejas confirmadas después de armarlo), `torneosAfectados` (en GET, a qué otros torneos les cambiarían los horarios al volver a armarlo; en POST, a cuáles les cambiaron) y `canchas` (las del torneo, para mover partidos). El Partido suma `origen1` y `origen2`, que dicen de dónde sale cada pareja mientras falta: "Ganador del partido 9", "Perdedor del partido 1" o "1ro de zona (puesto 1)", según los puestos de la sección 4.5 de la SDD.
+> * POST /torneos/{id}/fixture vuelve a sortear el torneo pedido y arma también los torneos del grupo que todavía no tienen fixture. Los avisos de la respuesta son los del cálculo de horarios. En GET se recalculan solo TURNOS\_INSUFICIENTES, FUERA\_DE\_SEDE y PARTIDOS\_SUPERPUESTOS.
+> * Mientras se arma, se bloquean todos los torneos del dueño, siempre en el mismo orden.
+> * El detalle de INSCRIPCIONES\_ABIERTAS y de FALTAN\_PAREJAS trae un elemento por torneo: `field` es el id del torneo y `message` lo nombra. Con el torneo pedido en borrador, en juego, finalizado o cancelado responde 409 ESTADO\_INVALIDO.
+> * Las zonas se ordenan por los puntos del ranking (vista ranking) del circuito, el tipo y el año de la última jornada. Mientras no haya torneos finalizados, todas suman 0 y decide el sorteo.
+> * POST /torneos/{id}/fixture/intercambio responde 404 NO\_ENCONTRADO si una pareja no es del torneo, 400 VALIDACION si son la misma y 409 ESTADO\_INVALIDO si alguna no está en el fixture o el torneo ya empezó.
+> * PATCH /partidos/{id} necesita `canchaId` o `inicio`. La cancha tiene que ser del torneo (si no, 400 VALIDACION en `canchaId`). Se puede usar hasta que el torneo finaliza o se cancela. Avisa PARTIDOS\_SUPERPUESTOS si queda a menos de 90 minutos de otro partido en la misma cancha o con algún jugador en común, aunque sea de otro torneo del dueño.
+> * POST /torneos/{id}/iniciar responde 409 ESTADO\_INVALIDO sin fixture o con el fixture desactualizado.
+
 ### **2.8 Páginas públicas**
 
 | Operación | Qué hace | Requisitos |

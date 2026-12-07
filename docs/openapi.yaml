@@ -2961,6 +2961,16 @@ components:
           anyOf:
             - $ref: "#/components/schemas/ParejaPublica"
             - type: "null"
+        origen1:
+          type:
+            - string
+            - "null"
+          description: De dónde sale la pareja 1 mientras está vacía, por ejemplo "Ganador del partido 9" o "1ro de zona (puesto 1)"
+        origen2:
+          type:
+            - string
+            - "null"
+          description: Igual que origen1, para la pareja 2
         complejo:
           type:
             - string
@@ -3005,6 +3015,8 @@ components:
         - ronda
         - pareja1
         - pareja2
+        - origen1
+        - origen2
         - complejo
         - cancha
         - canchaId
@@ -3066,10 +3078,47 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Aviso"
+        desactualizado:
+          type: boolean
+          description: Cambiaron las parejas confirmadas después de armarlo. Hay que volver a armarlo para iniciar el torneo.
+        torneosAfectados:
+          type: array
+          description: En GET, los torneos a los que les cambiarían los horarios al volver a armarlo. En POST, a los que les cambiaron.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              nombre:
+                type: string
+            required:
+              - id
+              - nombre
+        canchas:
+          type: array
+          description: Canchas del torneo, para mover partidos
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              nombre:
+                type: string
+              complejo:
+                type: string
+            required:
+              - id
+              - nombre
+              - complejo
       required:
         - zonas
         - partidos
         - avisos
+        - desactualizado
+        - torneosAfectados
+        - canchas
     PartidoAgenda:
       type: object
       properties:

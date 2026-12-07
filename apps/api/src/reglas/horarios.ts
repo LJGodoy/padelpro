@@ -580,17 +580,20 @@ export function programarHorarios(datos: DatosHorarios, semilla: number): Progra
   avisar(
     'TURNOS_INSUFICIENTES',
     [...horarios].filter(([, h]) => !h).map(([id]) => id),
-    (n) => `Los turnos no alcanzan: ${n} partidos quedaron sin horario.`,
+    (n) =>
+      n === 1
+        ? 'Los turnos no alcanzan: 1 partido quedó sin horario.'
+        : `Los turnos no alcanzan: ${n} partidos quedaron sin horario.`,
   );
-  avisar(
-    'FUERA_DE_SEDE',
-    elegido.e.fuera,
-    (n) => `${n} partidos de semifinal o final van fuera de la sede principal.`,
+  avisar('FUERA_DE_SEDE', elegido.e.fuera, (n) =>
+    n === 1
+      ? '1 partido de semifinal o final va fuera de la sede principal.'
+      : `${n} partidos de semifinal o final van fuera de la sede principal.`,
   );
-  avisar(
-    'PARTIDOS_NO_SEGUIDOS',
-    elegido.esperas(),
-    (n) => `${n} partidos tienen más de 15 minutos de espera.`,
+  avisar('PARTIDOS_NO_SEGUIDOS', elegido.esperas(), (n) =>
+    n === 1
+      ? '1 partido tiene más de 15 minutos de espera.'
+      : `${n} partidos tienen más de 15 minutos de espera.`,
   );
   return { horarios, avisos };
 }

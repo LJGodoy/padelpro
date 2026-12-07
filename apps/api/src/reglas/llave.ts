@@ -53,6 +53,34 @@ export function ordenDePuestos(tamano: number): number[] {
   return orden;
 }
 
+// Arma las rondas desde la primera fila de lados (null = bye: pasa directo, sin partido).
+type Cruce<T> = { ronda: number; a: T | { ganadorDe: number }; b: T | { ganadorDe: number } };
+function cruzar<T extends object>(primera: Array<T | null>): Cruce<T>[] {
+  const partidos: Cruce<T>[] = [];
+  let lados: Array<T | { ganadorDe: number } | null> = primera;
+  for (let ronda = 1; lados.length > 1; ronda++) {
+    const siguientes: typeof lados = [];
+    for (let i = 0; i < lados.length; i += 2) {
+      const [a, b] = [lados[i], lados[i + 1]];
+      if (a && b) {
+        partidos.push({ ronda, a, b });
+        siguientes.push({ ganadorDe: partidos.length - 1 });
+      } else siguientes.push(a ?? b);
+    }
+    lados = siguientes;
+  }
+  return partidos;
+}
+
+// Estructura de la llave al armar el fixture, cuando todavía no se sabe quién clasifica: los
+// mismos partidos que dará armarLlave, con el puesto en lugar de la pareja (ocupados: 1 a 2Z + terceros).
+export function esqueletoDeLlave(zonas: number): Cruce<{ puesto: number }>[] {
+  const ocupados = 2 * zonas + tercerosQueEntran(zonas);
+  return cruzar(
+    ordenDePuestos(tamanoDeLlave(zonas)).map((p) => (p <= ocupados ? { puesto: p } : null)),
+  );
+}
+
 export function armarLlave(clasificados: readonly Clasificado[]): Llave {
   const del = (puesto: number) => clasificados.filter((c) => c.puesto === puesto);
   const primeros = del(1);
@@ -91,21 +119,11 @@ export function armarLlave(clasificados: readonly Clasificado[]): Llave {
   };
   if (!ubicar(0)) throw new Error('No se puede ubicar a los terceros sin cruces de la misma zona');
 
-  const partidos: PartidoDeLlave[] = [];
-  let lados = orden.map((p): Lado | null => {
-    const c = puestos[p - 1];
-    return c && { parejaId: c.parejaId };
-  });
-  for (let ronda = 1; lados.length > 1; ronda++) {
-    const siguientes: Array<Lado | null> = [];
-    for (let i = 0; i < lados.length; i += 2) {
-      const [a, b] = [lados[i], lados[i + 1]];
-      if (a && b) {
-        partidos.push({ ronda, a, b });
-        siguientes.push({ ganadorDe: partidos.length - 1 });
-      } else siguientes.push(a ?? b); // bye: pasa directo, sin partido
-    }
-    lados = siguientes;
-  }
+  const partidos = cruzar(
+    orden.map((p): Lado | null => {
+      const c = puestos[p - 1];
+      return c && { parejaId: c.parejaId };
+    }),
+  );
   return { puestos, partidos };
 }
