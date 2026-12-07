@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { alCambiarSesion, renovarSesion } from '../../api/cliente';
 import type { Usuario } from '@padelpro/shared';
+import { mostrarFecha } from '../torneos/etiquetas';
 
 // undefined: todavía no sabemos si hay sesión. null: no hay.
 const Contexto = createContext<Usuario | null | undefined>(undefined);
@@ -42,5 +43,15 @@ export function RutaPrivada() {
   if (usuario === null) {
     return <Navigate to="/ingresar" replace state={{ desde: ubicacion.pathname }} />;
   }
-  return <Outlet />;
+  return (
+    <>
+      {usuario.demoHasta && (
+        <p role="note" className="bg-negro px-5 py-2 text-center text-blanco">
+          Estás en una demo. Los datos son de ejemplo y se borran el{' '}
+          {mostrarFecha(usuario.demoHasta)}.
+        </p>
+      )}
+      <Outlet />
+    </>
+  );
 }

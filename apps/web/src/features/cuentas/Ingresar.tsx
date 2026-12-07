@@ -8,6 +8,7 @@ import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import type { ErrorApi } from '../../api/cliente';
 import { iniciarSesion } from './api';
+import { BotonDemo } from './BotonDemo';
 import { AvisoError, Enlace, Pantalla, errorDeEnvio } from './formulario';
 
 export function Ingresar() {
@@ -53,6 +54,9 @@ export function Ingresar() {
           Ingresar
         </Boton>
       </form>
+      <div className="mt-4">
+        <BotonDemo />
+      </div>
       <nav className="mt-4 grid justify-items-start">
         <Enlace to="/registro">Crear una cuenta</Enlace>
       </nav>

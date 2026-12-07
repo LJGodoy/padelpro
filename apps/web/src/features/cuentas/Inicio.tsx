@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { Boton } from '../../components/Boton';
 import { PaletaYPelota } from '../../components/PaletaYPelota';
+import { BotonDemo } from './BotonDemo';
 
 export function Inicio() {
   const navegar = useNavigate();
@@ -14,6 +15,11 @@ export function Inicio() {
         <Boton variante="secundario" onClick={() => void navegar('/registro')}>
           Crear cuenta
         </Boton>
+        <BotonDemo />
+        <p className="text-secundario">
+          Entrá a una cuenta de ejemplo con circuitos, torneos y jugadores cargados. Se borra en 24
+          horas.
+        </p>
       </div>
     </main>
   );
