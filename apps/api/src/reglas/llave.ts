@@ -24,7 +24,7 @@ export interface Llave {
 
 export const tamanoDeLlave = (zonas: number): number => 2 ** Math.ceil(Math.log2(2 * zonas));
 
-const tercerosQueEntran = (zonas: number): number =>
+export const tercerosQueEntran = (zonas: number): number =>
   Math.min(tamanoDeLlave(zonas) - 2 * zonas, zonas);
 
 // Fila de la tabla de la 4.5; null con zona única (3 a 5 parejas), que no tiene llave.

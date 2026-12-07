@@ -48,6 +48,9 @@ const campos = {
       },
     },
   },
+  // Para `jugo`: alcanza con saber si hay algún resultado cargado.
+  partidos1: { where: { resultado: { not: null } }, select: { id: true }, take: 1 },
+  partidos2: { where: { resultado: { not: null } }, select: { id: true }, take: 1 },
 } satisfies Prisma.ParejaSelect;
 export type ParejaFila = Prisma.ParejaGetPayload<{ select: typeof campos }>;
 
@@ -128,39 +131,81 @@ export class ParejasRepositorio {
     jugadores: ReadonlyArray<{ id: string } | JugadorNuevo>,
     decidir: (t: TorneoBloqueado) => EstadoPareja,
   ): Promise<string> {
+    return this.conCupo(torneoId, (tx, t) =>
+      this.crear(tx, torneoId, duenoId, jugadores, { estado: decidir(t), origen: 'MANUAL' }),
+    );
+  }
+
+  // CU-10: la nueva toma el lugar en la lista, la zona y los partidos de una que no jugó. La vieja
+  // queda anulada antes, así uno de sus jugadores puede seguir en la nueva (RN-08).
+  reemplazar(
+    torneoId: string,
+    viejaId: string,
+    duenoId: string,
+    jugadores: ReadonlyArray<{ id: string } | JugadorNuevo>,
+    controlar: (t: TorneoBloqueado, vieja: { estado: EstadoPareja; jugo: boolean }) => void,
+  ): Promise<string> {
     return this.conCupo(torneoId, async (tx, t) => {
-      const estado = decidir(t);
-      const existentes = jugadores.flatMap((j) => ('id' in j ? [j.id] : []));
-      const anotados = await tx.parejaJugador.findMany({
-        where: { torneoId, activa: true, jugadorId: { in: existentes } },
-        select: { jugadorId: true },
+      const vieja = await tx.pareja.findUniqueOrThrow({
+        where: { id: viejaId },
+        select: { estado: true, inscriptaEn: true, zonaId: true, ordenEnZona: true, sorteo: true },
       });
-      const repetido = jugadores.findIndex(
-        (j) => 'id' in j && anotados.some((a) => a.jugadorId === j.id),
-      );
-      if (repetido >= 0) throw yaInscripto(repetido);
-      const ids: string[] = [];
-      for (const [i, j] of jugadores.entries()) {
-        if ('id' in j) {
-          ids.push(j.id);
-          continue;
-        }
-        const nuevo = await tx.jugador
-          .create({ data: { ...j, duenoId }, select: { id: true } })
-          .catch(siRepetido(dniEnListado(i)));
-        ids.push(nuevo.id);
-      }
-      const { id } = await tx.pareja.create({
-        data: { torneoId, origen: 'MANUAL', estado },
-        select: { id: true },
+      const jugados = await tx.partido.count({
+        where: { resultado: { not: null }, OR: [{ pareja1Id: viejaId }, { pareja2Id: viejaId }] },
       });
-      await tx.parejaJugador
-        .createMany({
-          data: ids.map((jugadorId, i) => ({ parejaId: id, torneoId, jugadorId, posicion: i + 1 })),
-        })
-        .catch(siRepetido(yaInscripto()));
+      controlar(t, { estado: vieja.estado, jugo: jugados > 0 });
+      await tx.pareja.update({
+        where: { id: viejaId },
+        data: { estado: 'ANULADA', activa: false, zonaId: null, ordenEnZona: null, sorteo: null },
+      });
+      const id = await this.crear(tx, torneoId, duenoId, jugadores, {
+        inscriptaEn: vieja.inscriptaEn,
+        zonaId: vieja.zonaId,
+        ordenEnZona: vieja.ordenEnZona,
+        sorteo: vieja.sorteo,
+        estado: 'CONFIRMADA',
+        origen: 'MANUAL',
+      });
+      await tx.partido.updateMany({ where: { pareja1Id: viejaId }, data: { pareja1Id: id } });
+      await tx.partido.updateMany({ where: { pareja2Id: viejaId }, data: { pareja2Id: id } });
       return id;
     });
+  }
+
+  private async crear(
+    tx: Prisma.TransactionClient,
+    torneoId: string,
+    duenoId: string,
+    jugadores: ReadonlyArray<{ id: string } | JugadorNuevo>,
+    datos: Omit<Prisma.ParejaUncheckedCreateInput, 'torneoId'>,
+  ): Promise<string> {
+    const existentes = jugadores.flatMap((j) => ('id' in j ? [j.id] : []));
+    const anotados = await tx.parejaJugador.findMany({
+      where: { torneoId, activa: true, jugadorId: { in: existentes } },
+      select: { jugadorId: true },
+    });
+    const repetido = jugadores.findIndex(
+      (j) => 'id' in j && anotados.some((a) => a.jugadorId === j.id),
+    );
+    if (repetido >= 0) throw yaInscripto(repetido);
+    const ids: string[] = [];
+    for (const [i, j] of jugadores.entries()) {
+      if ('id' in j) {
+        ids.push(j.id);
+        continue;
+      }
+      const nuevo = await tx.jugador
+        .create({ data: { ...j, duenoId }, select: { id: true } })
+        .catch(siRepetido(dniEnListado(i)));
+      ids.push(nuevo.id);
+    }
+    const { id } = await tx.pareja.create({ data: { ...datos, torneoId }, select: { id: true } });
+    await tx.parejaJugador
+      .createMany({
+        data: ids.map((jugadorId, i) => ({ parejaId: id, torneoId, jugadorId, posicion: i + 1 })),
+      })
+      .catch(siRepetido(yaInscripto()));
+    return id;
   }
 
   // RF-20: devuelve false si el jugador no es de esa pareja.

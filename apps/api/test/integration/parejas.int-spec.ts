@@ -434,19 +434,23 @@ describe('DELETE /parejas/{id}', () => {
     expect(jugadores.every((j) => !j.activa)).toBe(true);
   });
 
-  it('con el torneo empezado responde ESTADO_INVALIDO; de otro dueño, NO_ENCONTRADO', async () => {
+  // P-11 reemplazó el ESTADO_INVALIDO provisorio de P-08 por la baja con W.O.
+  it('con el torneo en juego queda retirada; finalizado, ESTADO_INVALIDO; de otro dueño, NO_ENCONTRADO', async () => {
     const t = await torneoAbierto();
     const p = await pareja(t.id, 1, 'CONFIRMADA');
     expect(error(await pedir('DELETE', `/parejas/${p}`, beto.token))).toEqual([
       404,
       'NO_ENCONTRADO',
     ]);
-    await forzar(t.id, { estado: 'EN_JUEGO' });
+    await forzar(t.id, { estado: 'FINALIZADO', finalizadoEn: new Date() });
     expect(error(await pedir('DELETE', `/parejas/${p}`, ana.token))).toEqual([
       409,
       'ESTADO_INVALIDO',
     ]);
     expect((await prisma.pareja.findUniqueOrThrow({ where: { id: p } })).estado).toBe('CONFIRMADA');
+    await forzar(t.id, { estado: 'EN_JUEGO', finalizadoEn: null });
+    expect((await pedir('DELETE', `/parejas/${p}`, ana.token)).status).toBe(204);
+    expect((await prisma.pareja.findUniqueOrThrow({ where: { id: p } })).estado).toBe('RETIRADA');
   });
 });
 

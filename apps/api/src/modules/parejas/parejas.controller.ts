@@ -54,6 +54,15 @@ export class ParejasController {
     return this.parejas.darDeBaja(usuario.id, id);
   }
 
+  @Post('parejas/:id/reemplazo')
+  reemplazar(
+    @UsuarioActual() usuario: UsuarioSesion,
+    @Param('id', idSchema) id: string,
+    @Body(new PipeZod(parejaManualSchema)) datos: ParejaManual,
+  ): Promise<Pareja> {
+    return this.parejas.reemplazar(usuario.id, id, datos);
+  }
+
   @Put('parejas/:id/jugadores/:jugadorId/pago')
   @HttpCode(204)
   marcarPago(
