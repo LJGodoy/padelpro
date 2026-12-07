@@ -326,4 +326,39 @@ describe('GET /publico/torneos/{codigo}', () => {
     ]);
     expect(error(await pedir('GET', '/publico/torneos/inventado'))).toEqual([404, 'NO_ENCONTRADO']);
   });
+
+  it('un código o un slug con formato imposible dan 404 sin consultar la base (EC-22)', async () => {
+    for (const ruta of [
+      '/publico/torneos/abc',
+      `/publico/torneos/${'a'.repeat(21)}`,
+      '/publico/circuitos/Mal%20Slug',
+      `/publico/circuitos/${'a'.repeat(121)}`,
+      `/publico/circuitos/${'a'.repeat(121)}/ranking?tipo=MASCULINO`,
+    ]) {
+      expect(error(await pedir('GET', ruta))).toEqual([404, 'NO_ENCONTRADO']);
+    }
+    expect(
+      error(
+        await pedir('POST', '/publico/torneos/abc/buscar-jugador', undefined, { dni: '30111222' }),
+      ),
+    ).toEqual([404, 'NO_ENCONTRADO']);
+  });
+
+  it('toda respuesta lleva cabeceras de seguridad y la privada no se guarda', async () => {
+    const pub = await fetch(`${base}/publico/circuitos/${slug}`);
+    const privada = await fetch(`${base}/circuitos`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    for (const r of [pub, privada]) {
+      expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(r.headers.get('content-security-policy')).toBe(
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+      expect(r.headers.get('x-frame-options')).toBe('DENY');
+      expect(r.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(r.headers.get('x-powered-by')).toBeNull();
+    }
+    expect(pub.headers.get('cache-control')).toBe(CACHE);
+    expect(privada.headers.get('cache-control')).toBe('private, no-store');
+  });
 });

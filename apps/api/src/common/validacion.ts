@@ -15,6 +15,14 @@ export function validar<T extends z.ZodTypeAny>(esquema: T, datos: unknown): z.i
   return resultado.data;
 }
 
+// Parámetro de ruta con formato fijo (código de torneo, slug): si no lo cumple no puede existir, así que es 404 (EC-22).
+export const pipeRuta = (formato: RegExp, que: string): PipeTransform<unknown, string> => ({
+  transform(valor: unknown): string {
+    if (typeof valor === 'string' && formato.test(valor)) return valor;
+    throw new ErrorApi('NO_ENCONTRADO', `No encontramos ${que}.`);
+  },
+});
+
 // Uso: @Body(new PipeZod(esquema)). Vale tambien para @Query y @Param (EC-22).
 @Injectable()
 export class PipeZod<T extends z.ZodTypeAny> implements PipeTransform<unknown, z.infer<T>> {

@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import type { TorneoPublico } from '@padelpro/shared';
 import { ErrorApi } from '../../api/cliente';
 import { Carga } from '../../components/Carga';
+import { Titulo } from '../../components/Titulo';
 import { useTorneoPublico } from './api';
 
 const estaPagina = 'mx-auto w-full max-w-md px-5 py-6';
@@ -18,7 +19,10 @@ export function ConTorneo({
   if (consulta.error instanceof ErrorApi && consulta.error.code === 'NO_ENCONTRADO') {
     return (
       <main className={estaPagina}>
-        <h1 className="mb-3 text-titulo font-stretch-[112%]">No encontramos este torneo</h1>
+        <Titulo texto="Torneo no encontrado" />
+        <h1 tabIndex={-1} className="mb-3 text-titulo outline-none font-stretch-[112%]">
+          No encontramos este torneo
+        </h1>
         <p>Revisá que el link esté completo o pedile uno nuevo al organizador.</p>
       </main>
     );

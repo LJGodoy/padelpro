@@ -13,6 +13,7 @@ export default defineConfig({
       ),
     },
   },
-  server: { proxy: { '/api/v1': 'http://localhost:3000' } },
+  // VITE_API_PROXY lo usa e2e para apuntar a su propia API.
+  server: { proxy: { '/api/v1': process.env.VITE_API_PROXY ?? 'http://localhost:3000' } },
   test: { environment: 'jsdom', setupFiles: ['./src/pruebas.ts'], include: ['src/**/*.test.tsx'] },
 });

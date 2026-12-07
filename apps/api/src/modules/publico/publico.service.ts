@@ -23,12 +23,9 @@ export class PublicoService {
 
   // El fixture se muestra desde que el torneo empieza.
   async verTorneo(codigo: string, ahora = new Date()): Promise<TorneoPublico> {
-    const torneo = await this.torneos.verPublico(codigo, ahora);
+    const { id, torneo } = await this.torneos.verPublico(codigo, ahora);
     if (torneo.estado !== 'EN_JUEGO' && torneo.estado !== 'FINALIZADO') return torneo;
-    return {
-      ...torneo,
-      fixture: await this.fixture.verPublico(await this.torneos.idPublico(codigo)),
-    };
+    return { ...torneo, fixture: await this.fixture.verPublico(id) };
   }
 
   // Los circuitos de dueños suspendidos siguen visibles (CU-17).

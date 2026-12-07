@@ -5,6 +5,7 @@ import { tiposTorneo } from '@padelpro/shared';
 import type { TipoTorneo } from '@padelpro/shared';
 import { ErrorApi } from '../../api/cliente';
 import { Carga } from '../../components/Carga';
+import { Titulo } from '../../components/Titulo';
 import { nombreCategoria } from '../circuitos/Panel';
 import { nombreEstado, nombreTipo } from '../torneos/etiquetas';
 import { verCircuitoPublico, verRanking } from './api';
@@ -108,7 +109,10 @@ export function Circuito() {
   if (consulta.error instanceof ErrorApi && consulta.error.code === 'NO_ENCONTRADO') {
     return (
       <main className={estaPagina}>
-        <h1 className="mb-3 text-titulo font-stretch-[112%]">No encontramos este circuito</h1>
+        <Titulo texto="Circuito no encontrado" />
+        <h1 tabIndex={-1} className="mb-3 text-titulo outline-none font-stretch-[112%]">
+          No encontramos este circuito
+        </h1>
         <p>Revisá que el link esté completo o pedile uno nuevo al organizador.</p>
       </main>
     );
@@ -117,8 +121,11 @@ export function Circuito() {
     <Carga consulta={consulta} vacio="">
       {(c) => (
         <main className="min-h-screen bg-verde-oscuro text-blanco">
+          <Titulo texto={c.nombre} />
           <div className={estaPagina}>
-            <h1 className="text-titulo font-stretch-[112%]">{c.nombre}</h1>
+            <h1 tabIndex={-1} className="text-titulo outline-none font-stretch-[112%]">
+              {c.nombre}
+            </h1>
             <p className="mt-1">{nombreCategoria(c)}</p>
             <section aria-labelledby="titulo-torneos" className="mt-6">
               <h2 id="titulo-torneos" className="text-subtitulo">

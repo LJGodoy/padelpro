@@ -4,14 +4,18 @@ import { Link } from 'react-router';
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import { mensajesZod, z } from '@padelpro/shared';
 import { ErrorApi } from '../../api/cliente';
+import { useTitulo } from '../../components/Titulo';
 
 // Todos los formularios validan con esquemas de shared: sus mensajes salen en español de este mapa.
 z.setErrorMap(mensajesZod);
 
 export function Pantalla({ titulo, children }: { titulo: string; children: ReactNode }) {
+  useTitulo(titulo);
   return (
     <main className="mx-auto w-full max-w-md px-5 py-6">
-      <h1 className="mb-5 text-titulo font-stretch-[112%]">{titulo}</h1>
+      <h1 tabIndex={-1} className="mb-5 outline-none text-titulo font-stretch-[112%]">
+        {titulo}
+      </h1>
       {children}
     </main>
   );

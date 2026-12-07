@@ -4,6 +4,7 @@ import type { TorneoPublico } from '@padelpro/shared';
 import { PaletaYPelota } from '../../components/PaletaYPelota';
 import { nombreCategoria } from '../circuitos/Panel';
 import { mostrarFecha, nombreEstado, nombreTipo } from '../torneos/etiquetas';
+import { Titulo } from '../../components/Titulo';
 import { ConTorneo } from './ConTorneo';
 import { FixturePublico } from './FixturePublico';
 
@@ -60,6 +61,7 @@ export function Portada() {
         const lugares = t.cupoParejas - t.parejasConfirmadas;
         return (
           <main className="min-h-screen bg-verde-oscuro text-blanco">
+            <Titulo texto={t.nombre} />
             <div className="mx-auto w-full max-w-md">
               {t.bannerId ? (
                 // Completo y sin recortar: ancho total y el alto que tenga la imagen.
@@ -72,7 +74,9 @@ export function Portada() {
                 <PaletaYPelota />
               )}
               <div className="px-5 py-6">
-                <h1 className="text-titulo font-stretch-[112%]">{t.nombre}</h1>
+                <h1 tabIndex={-1} className="text-titulo outline-none font-stretch-[112%]">
+                  {t.nombre}
+                </h1>
                 <Datos t={t} />
                 {abierta ? (
                   <>

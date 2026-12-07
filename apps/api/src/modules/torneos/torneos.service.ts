@@ -281,13 +281,12 @@ export class TorneosService {
     await this.repo.quitarBanner(id);
   }
 
-  // Id del torneo con página pública (no borrador): lo usa P-12 para leer su fixture.
-  async idPublico(codigo: string): Promise<string> {
-    return (await this.publico(codigo)).id;
-  }
-
   // Portada pública (RF-09, RF-36). El fixture lo agrega PublicoService (P-12). Sin datos de los inscriptos (EC-44).
-  async verPublico(codigo: string, ahora = new Date()): Promise<TorneoPublico> {
+  // Devuelve también el id para que P-12 lea el fixture sin repetir la consulta.
+  async verPublico(
+    codigo: string,
+    ahora = new Date(),
+  ): Promise<{ id: string; torneo: TorneoPublico }> {
     const f = await this.publico(codigo);
     const otros = new Map(
       f.canchas
@@ -295,7 +294,7 @@ export class TorneosService {
         .filter((c) => c.id !== f.complejoId)
         .map((c) => [c.id, { nombre: c.nombre, direccion: c.direccion }]),
     );
-    return {
+    const torneo: TorneoPublico = {
       nombre: f.nombre,
       tipo: f.tipo,
       estado: estadoEfectivo(f, ahora),
@@ -317,6 +316,7 @@ export class TorneosService {
       })),
       fixture: null,
     };
+    return { id: f.id, torneo };
   }
 
   // RF-35 y ADR-06: el link solo inscribe con la inscripción abierta y antes de la fecha de cierre.
