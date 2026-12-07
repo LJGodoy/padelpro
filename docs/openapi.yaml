@@ -90,6 +90,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
       security: []
+  /demo:
+    post:
+      tags:
+        - auth
+      operationId: entrarALaDemo
+      summary: Crea una cuenta de demostración con datos de ejemplo e inicia la sesión.
+      responses:
+        "201":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sesion"
+        "429":
+          description: DEMASIADAS_PETICIONES
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
   /auth/login:
     post:
       tags:
@@ -2467,6 +2487,12 @@ components:
           type:
             - string
             - "null"
+        demoHasta:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Cuenta de demostración, se borra en esa fecha. null en las cuentas reales.
       required:
         - id
         - rol

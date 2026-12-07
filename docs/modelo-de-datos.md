@@ -11,7 +11,7 @@ El diagrama no incluye las tablas de apoyo: sesiones, tokens\_recuperacion, bann
 
 | Tabla | Qué guarda | Requisitos |
 | :---- | :---- | :---- |
-| usuarios | Dueños y administrador general. Indica si la cuenta está suspendida. | RF-01, RF-29 |
+| usuarios | Dueños y administrador general. Indica si la cuenta está suspendida y si es una demo. | RF-01, RF-29 |
 | sesiones, tokens\_recuperacion | Sesiones abiertas y pedidos para recuperar la contraseña. | RF-01 |
 | circuitos | Circuito de un dueño, con su categoría pura o suma y la dirección de su página pública. | RF-02 |
 | complejos, canchas | Lugares de juego de un dueño y sus canchas. | RF-04, RF-05 |
@@ -92,6 +92,7 @@ CREATE TABLE usuarios (
   telefono      VARCHAR(30),  
   password\_hash  TEXT NOT NULL,  
   suspendido\_en  TIMESTAMPTZ,              \-- con valor: cuenta suspendida  
+  demo\_hasta    TIMESTAMPTZ,              \-- con valor: cuenta de demostración, se borra en esa fecha  
   creado\_en      TIMESTAMPTZ NOT NULL DEFAULT now()  
 );  
 CREATE TABLE sesiones (  
