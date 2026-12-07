@@ -71,11 +71,19 @@ async function enviar(ruta: string, metodo: string, cuerpo?: unknown): Promise<R
   }
 }
 
+// La API rota la cookie de refresh y toma la reutilización de la vieja como robo: dos pestañas
+// renovando a la vez cerrarían la sesión. El candado las pone en fila entre pestañas (la segunda
+// manda la cookie ya rotada). Sin navigator.locks queda el comportamiento de una sola pestaña.
+const conCandado = <T>(f: () => Promise<T>): Promise<T> =>
+  typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('padelpro-renovar', f)
+    : f();
+
 /** Renueva la credencial con la cookie. Varios pedidos que fallan a la vez comparten un solo refresh. */
 export function renovarSesion(): Promise<boolean> {
   renovando ??= (async () => {
     try {
-      const respuesta = await enviar('/auth/refresh', 'POST');
+      const respuesta = await conCandado(() => enviar('/auth/refresh', 'POST'));
       const sesion = respuesta.ok ? sesionSchema.safeParse(await respuesta.json()) : null;
       fijarSesion(sesion?.success ? sesion.data : null);
       return !!sesion?.success;

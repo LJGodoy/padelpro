@@ -33,7 +33,7 @@ export function Carga<T>({ consulta, vacio, children }: Props<T>) {
   }
   if (consulta.isError || consulta.data === undefined) {
     return (
-      <div role="alert" className="rounded-lg border-2 border-rojo p-4">
+      <div role="alert" className="rounded-lg border-2 border-rojo bg-blanco p-4 text-negro">
         <p className="font-bold text-rojo">No pudimos cargar los datos.</p>
         <p className="mt-1">Revisá tu conexión y probá de nuevo.</p>
         <Boton

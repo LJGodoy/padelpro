@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { InscripcionRespuesta, TorneoPublico } from '@padelpro/shared';
 import type { ErrorApi } from '../../api/cliente';
 import { Boton } from '../../components/Boton';
+import { Titulo } from '../../components/Titulo';
 import { AvisoError, Enlace } from '../cuentas/formulario';
 import { aErrorApi, inscribirPareja } from './api';
 import { ConTorneo } from './ConTorneo';
@@ -13,8 +14,11 @@ import type { JugadorListo, Problema } from './Jugador';
 function Marco({ torneo, children }: { torneo: TorneoPublico; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-md">
+      <Titulo texto={`Inscripción · ${torneo.nombre}`} />
       <header className="bg-negro px-5 pb-[18px] pt-[22px] text-blanco">
-        <h1 className="text-titulo font-stretch-[112%]">Inscripción</h1>
+        <h1 tabIndex={-1} className="text-titulo outline-none font-stretch-[112%]">
+          Inscripción
+        </h1>
         <p className="mt-2">{torneo.nombre}</p>
       </header>
       <div className="grid gap-6 px-5 py-6">{children}</div>
