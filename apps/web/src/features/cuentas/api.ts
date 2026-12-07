@@ -17,3 +17,5 @@ export async function cerrarSesion() {
     fijarSesion(null);
   }
 }
+
+export const entrarALaDemo = () => abrirSesion('/demo', undefined);

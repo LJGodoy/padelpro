@@ -458,10 +458,10 @@ const fila = (puesto: number, apellido: string) => ({
   finales: 2,
 });
 
-it('el circuito muestra torneos con link y el ranking del primer tipo y el último año', async () => {
+it('el circuito muestra torneos con link y el ranking del tipo del último finalizado y el último año', async () => {
   const simulado = api({
     'GET /publico/circuitos/apertura': () => json(200, circuito),
-    'GET /publico/circuitos/apertura/ranking?tipo=MASCULINO&anio=2027': () =>
+    'GET /publico/circuitos/apertura/ranking?tipo=FEMENINO&anio=2027': () =>
       json(200, [fila(1, 'Pérez'), fila(1, 'Gómez'), fila(3, 'López')]),
   });
   abrir('/c/apertura');
@@ -481,7 +481,7 @@ it('el circuito muestra torneos con link y el ranking del primer tipo y el últi
 it('cambiar el tipo o el año vuelve a pedir el ranking con ese filtro', async () => {
   const simulado = api({
     'GET /publico/circuitos/apertura': () => json(200, circuito),
-    'GET /publico/circuitos/apertura/ranking?tipo=MASCULINO&anio=2027': () => json(200, []),
+    'GET /publico/circuitos/apertura/ranking?tipo=FEMENINO&anio=2027': () => json(200, []),
     'GET /publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2027': () => json(200, []),
     'GET /publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2026': () =>
       json(200, [fila(1, 'Sosa')]),

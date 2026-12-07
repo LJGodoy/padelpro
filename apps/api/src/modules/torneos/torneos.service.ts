@@ -50,7 +50,7 @@ const invalido = (field: string, message: string): ErrorApi =>
 
 // 15 bytes al azar = 120 bits, 20 caracteres (columna de 20): no se puede adivinar ni recorrer.
 // La columna es UNIQUE; un choque es tan improbable que no se reintenta.
-const codigoPublicoNuevo = (): string => randomBytes(15).toString('base64url');
+export const codigoPublicoNuevo = (): string => randomBytes(15).toString('base64url');
 
 const fechaFutura = (fecha: Date, ahora: Date): Date => {
   if (fecha <= ahora) {

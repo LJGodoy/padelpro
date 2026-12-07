@@ -109,6 +109,7 @@ model Usuario {
   telefono     String?    @db.VarChar(30)
   passwordHash String     @map("password_hash")
   suspendidoEn DateTime?  @map("suspendido_en") @db.Timestamptz(6)
+  demoHasta    DateTime?  @map("demo_hasta") @db.Timestamptz(6)
   creadoEn     DateTime   @default(now()) @map("creado_en") @db.Timestamptz(6)
 
   sesiones           Sesion[]

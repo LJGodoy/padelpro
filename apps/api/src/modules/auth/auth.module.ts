@@ -7,5 +7,6 @@ import { GuardiaSesion } from './guardia-sesion';
 @Module({
   controllers: [AuthController],
   providers: [AuthService, { provide: APP_GUARD, useClass: GuardiaSesion }],
+  exports: [AuthService],
 })
 export class AuthModule {}

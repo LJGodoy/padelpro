@@ -12,7 +12,7 @@ import { PipeZod } from '../../common/validacion';
 import { AuthService, DURACION_COOKIE_MS, type SesionAbierta } from './auth.service';
 
 // Tipos mínimos de express, como en filtro-errores.ts.
-interface Peticion {
+export interface Peticion {
   headers: Record<string, string | string[] | undefined>;
   socket: { remoteAddress?: string };
   cookies?: Record<string, string | undefined>;
@@ -24,7 +24,7 @@ interface OpcionesCookie {
   path: string;
   maxAge?: number;
 }
-interface Respuesta {
+export interface Respuesta {
   cookie(nombre: string, valor: string, opciones: OpcionesCookie): void;
   clearCookie(nombre: string, opciones: OpcionesCookie): void;
 }
@@ -77,7 +77,8 @@ export class AuthController {
   }
 }
 
-function entregar(res: Respuesta, { sesion, cookie }: SesionAbierta): Sesion {
+// También la usa la demo (P-14).
+export function entregar(res: Respuesta, { sesion, cookie }: SesionAbierta): Sesion {
   res.cookie(COOKIE, cookie, { ...opcionesCookie(), maxAge: DURACION_COOKIE_MS });
   return sesion;
 }

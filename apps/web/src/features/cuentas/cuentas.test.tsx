@@ -141,3 +141,58 @@ it('registro con un mail en uso avisa y ofrece ingresar', async () => {
     '/ingresar',
   );
 });
+
+const sesionDemo = {
+  ...sesionPrueba,
+  usuario: { ...sesionPrueba.usuario, demoHasta: '2026-12-08T20:30:00.000Z' },
+};
+
+it('Probar la demo crea la cuenta de ejemplo y abre el panel', async () => {
+  const api = simularApi({ ...sinSesion, 'POST /demo': () => json(201, sesionDemo) });
+  abrir('/');
+  fireEvent.click(await screen.findByRole('button', { name: 'Probar la demo' }));
+  expect(await screen.findByRole('heading', { name: 'Mis circuitos' })).toBeInTheDocument();
+  expect(api.mock.calls.some(([u, i]) => u.endsWith('/demo') && i?.method === 'POST')).toBe(true);
+  expect(screen.getByRole('note')).toHaveTextContent(
+    'Estás en una demo. Los datos son de ejemplo y se borran el 08/12/2026 17:30.',
+  );
+});
+
+it('Probar la demo muestra que está preparando y no se puede pulsar dos veces', async () => {
+  let terminar!: () => void;
+  const api = simularApi({
+    ...sinSesion,
+    'POST /demo': () =>
+      new Promise<Response>((r) => {
+        terminar = () => r(json(201, sesionDemo));
+      }),
+  });
+  abrir('/ingresar');
+  await screen.findByRole('heading', { name: 'Ingresar' });
+  fireEvent.click(screen.getByRole('button', { name: 'Probar la demo' }));
+  const boton = await screen.findByRole('button', { name: 'Preparando la demo…' });
+  expect(boton).toBeDisabled();
+  fireEvent.click(boton);
+  terminar();
+  await screen.findByRole('heading', { name: 'Mis circuitos' });
+  expect(api.mock.calls.filter(([u]) => u.endsWith('/demo'))).toHaveLength(1);
+});
+
+it('Probar la demo muestra el aviso de demasiados intentos', async () => {
+  simularApi({
+    ...sinSesion,
+    'POST /demo': () =>
+      errorApi(429, 'DEMASIADAS_PETICIONES', 'Hiciste demasiados intentos. Esperá un rato.'),
+  });
+  abrir('/');
+  fireEvent.click(await screen.findByRole('button', { name: 'Probar la demo' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Hiciste demasiados intentos.');
+  expect(screen.getByRole('button', { name: 'Probar la demo' })).toBeEnabled();
+});
+
+it('el cartel de demo no aparece en una cuenta común', async () => {
+  simularApi({ 'POST /auth/refresh': () => json(200, sesionPrueba) });
+  abrir('/panel');
+  await screen.findByRole('heading', { name: 'Mis circuitos' });
+  expect(screen.queryByRole('note')).not.toBeInTheDocument();
+});

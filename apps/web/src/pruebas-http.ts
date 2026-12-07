@@ -7,6 +7,7 @@ export const usuarioPrueba = {
   apellido: 'Prueba',
   email: 'ana@ejemplo.com',
   telefono: null,
+  demoHasta: null,
 };
 
 export const sesionPrueba = { accessToken: 'token-1', usuario: usuarioPrueba };

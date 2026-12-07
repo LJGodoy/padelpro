@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { hash, verify } from '@node-rs/argon2';
-import type { Login, Registro, Sesion } from '@padelpro/shared';
+import { aIsoArgentina, type Login, type Registro, type Sesion } from '@padelpro/shared';
 import { Prisma, type Usuario } from '@prisma/client';
 import { jwtVerify, SignJWT } from 'jose';
 import { ErrorApi } from '../../common/error-api';
@@ -121,7 +121,8 @@ export class AuthService {
     throw noAutenticado();
   }
 
-  private async abrirSesion(usuario: Usuario): Promise<SesionAbierta> {
+  // También la usa la demo (P-14), que entra sin contraseña.
+  async abrirSesion(usuario: Usuario): Promise<SesionAbierta> {
     const cookie = tokenNuevo();
     const ahora = Date.now();
     // Las filas vencidas del usuario no sirven más: se borran acá para que la tabla no crezca.
@@ -135,7 +136,7 @@ export class AuthService {
         venceEn: new Date(ahora + DURACION_COOKIE_MS),
       },
     });
-    const { id, rol, nombre, apellido, email, telefono } = usuario;
+    const { id, rol, nombre, apellido, email, telefono, demoHasta } = usuario;
     const accessToken = await new SignJWT({ rol })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(id)
@@ -144,7 +145,18 @@ export class AuthService {
       .sign(this.clave);
     return {
       cookie,
-      sesion: { accessToken, usuario: { id, rol, nombre, apellido, email, telefono } },
+      sesion: {
+        accessToken,
+        usuario: {
+          id,
+          rol,
+          nombre,
+          apellido,
+          email,
+          telefono,
+          demoHasta: demoHasta && aIsoArgentina(demoHasta),
+        },
+      },
     };
   }
 }

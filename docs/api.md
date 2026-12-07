@@ -25,6 +25,14 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | POST /auth/logout | Cierra la sesión. | RF-01 |
 | POST /auth/recuperar | Envía el mail para recuperar la contraseña. Responde igual si el mail no existe. | RF-01 |
 | POST /auth/restablecer | Guarda la contraseña nueva y cierra las demás sesiones. | RF-01 |
+| POST /demo | Crea una cuenta de demostración con datos de ejemplo e inicia la sesión. | Demo |
+
+> **Demo (7 de diciembre de 2026):**
+>
+> * POST /demo es pública, sin cuerpo. Responde 201 con la sesión, igual que el login, y deja la cookie de renovación. Con más de 5 pedidos por hora del mismo visitante responde 429 DEMASIADAS\_PETICIONES.
+> * La cuenta trae 2 complejos de 4 canchas, unos 130 jugadores y jugadoras, y 3 circuitos con un torneo finalizado, uno en juego y uno con la inscripción abierta.
+> * `usuario.demoHasta` indica cuándo se borra la cuenta: 24 horas después de crearla. Las cuentas reales lo tienen en `null`. Cada POST /demo borra antes las demos vencidas.
+> * Las demos no aparecen en GET /admin/duenos.
 
 ### **2.2 Administración**
 
