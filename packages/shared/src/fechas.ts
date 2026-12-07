@@ -36,3 +36,12 @@ export function formatearArgentina(fecha: Date): string {
   const p = partes(fecha);
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }
+
+// Para filtros por día (GET /agenda): el instante en que en Argentina es esa fecha (AAAA-MM-DD)
+// y esa hora (HH:MM).
+export function desdeHoraArgentina(fecha: string, hora: string): Date {
+  const comoUtc = new Date(`${fecha}T${hora}:00Z`);
+  const p = partes(comoUtc);
+  const local = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return new Date(2 * comoUtc.getTime() - local);
+}
