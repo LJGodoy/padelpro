@@ -123,6 +123,18 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 > * PATCH /partidos/{id} necesita `canchaId` o `inicio`. La cancha tiene que ser del torneo (si no, 400 VALIDACION en `canchaId`). Se puede usar hasta que el torneo finaliza o se cancela. Avisa PARTIDOS\_SUPERPUESTOS si queda a menos de 90 minutos de otro partido en la misma cancha o con algún jugador en común, aunque sea de otro torneo del dueño.
 > * POST /torneos/{id}/iniciar responde 409 ESTADO\_INVALIDO sin fixture o con el fixture desactualizado.
 
+> **Precisiones de P-11 (7 de diciembre de 2026):**
+>
+> * PUT /partidos/{id}/resultado: los games van desde la pareja 1. Normal manda solo `sets`; W.O. manda solo `ganador` (la pareja que se presentó) y se guarda 6-0 y 6-0; abandono manda `ganador` (la que no abandonó) y los sets jugados, con el que estaba en curso al final, y la API los completa según la sección 4.3 de la SDD. Un set inválido responde 400 VALIDACION en `sets.N`; una combinación inválida, en `sets`; W.O. o abandono sin ganador, en `ganador`. Responde el Fixture.
+> * Se carga solo con el torneo en juego y con las dos parejas definidas; si no, 409 ESTADO\_INVALIDO. Repetir el mismo resultado no cambia nada.
+> * RESULTADOS\_AFECTADOS trae un elemento por resultado que se borraría: `field` es el id del partido y `message`, por ejemplo "Partido 11 (final): 6-3 6-4". Repetir el pedido con `confirmarBorrado: true` borra solo esos y recalcula posiciones y llave.
+> * Si al cargar un resultado se define quién juega un partido y algún jugador tiene otro a menos de 90 minutos (también de otro torneo) o la cancha está ocupada, el primer aviso de la respuesta es PARTIDOS\_SUPERPUESTOS con los números de esos partidos.
+> * En el Fixture, `clasifica` vale true o false cuando la zona terminó (el 3ro, cuando terminaron todas). En la zona única queda vacío.
+> * DELETE /parejas/{id} con el torneo en juego deja la pareja RETIRADA (sigue en la lista y en el cupo) y le carga W.O. en los partidos pendientes y en los que le toquen después; si se cruzan dos retiradas, gana la que figura primera. Una pareja anotada solo se anula. Con el torneo finalizado o cancelado responde 409 ESTADO\_INVALIDO.
+> * POST /parejas/{id}/reemplazo recibe lo mismo que POST /torneos/{id}/parejas y responde 201 con la pareja nueva, confirmada, con el lugar en la lista, la zona y los partidos de la vieja, que queda ANULADA. Uno de los jugadores puede repetirse. La vieja tiene que estar confirmada y sin resultados (si no, 409 ESTADO\_INVALIDO), y el torneo, sin finalizar ni cancelar. La Pareja suma `jugo`: true si ya tiene algún resultado cargado.
+> * POST /torneos/{id}/finalizar no necesita cuerpo. Si falta algún resultado responde 409 ESTADO\_INVALIDO con un elemento por partido (`field` es su id). Guarda en puntajes los puntos de cada jugador con el año de la última jornada (hora argentina); la pareja descalificada o que no jugó (solo perdió por W.O.) no suma.
+> * GET /agenda: `fecha` es AAAA-MM-DD y abarca de las 6:00 de ese día a las 6:00 del siguiente, en hora argentina. Trae los partidos con horario en canchas del complejo, de todos los torneos del dueño salvo los cancelados, por horario, cancha y número. Un complejo de otro dueño responde 404 NO\_ENCONTRADO.
+
 ### **2.8 Páginas públicas**
 
 | Operación | Qué hace | Requisitos |

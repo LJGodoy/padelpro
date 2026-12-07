@@ -1,12 +1,17 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
+  agendaFiltroSchema,
   intercambioSchema,
   moverPartidoSchema,
+  resultadoEntradaSchema,
   z,
+  type AgendaFiltro,
   type Fixture,
   type Intercambio,
   type MoverPartido,
+  type PartidoAgenda,
   type PartidoMovido,
+  type ResultadoEntrada,
   type Torneo,
 } from '@padelpro/shared';
 import { UsuarioActual, type UsuarioSesion } from '../../common/sesion';
@@ -62,5 +67,32 @@ export class FixtureController {
     @Param('id', idSchema) id: string,
   ): Promise<Torneo> {
     return this.fixture.iniciar(usuario.id, id);
+  }
+
+  @Put('partidos/:id/resultado')
+  cargarResultado(
+    @UsuarioActual() usuario: UsuarioSesion,
+    @Param('id', idSchema) id: string,
+    @Body(new PipeZod(resultadoEntradaSchema)) datos: ResultadoEntrada,
+  ): Promise<Fixture> {
+    return this.fixture.cargarResultado(usuario.id, id, datos);
+  }
+
+  // Vive acá por lo mismo que iniciar: necesita los resultados.
+  @Post('torneos/:id/finalizar')
+  @HttpCode(200)
+  finalizar(
+    @UsuarioActual() usuario: UsuarioSesion,
+    @Param('id', idSchema) id: string,
+  ): Promise<Torneo> {
+    return this.fixture.finalizar(usuario.id, id);
+  }
+
+  @Get('agenda')
+  agenda(
+    @UsuarioActual() usuario: UsuarioSesion,
+    @Query(new PipeZod(agendaFiltroSchema)) filtro: AgendaFiltro,
+  ): Promise<PartidoAgenda[]> {
+    return this.fixture.agenda(usuario.id, filtro);
   }
 }

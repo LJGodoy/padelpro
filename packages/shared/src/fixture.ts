@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { avisoSchema } from './torneos';
+import { avisoSchema, estadosTorneo } from './torneos';
 
 // Respuestas de /torneos/{id}/fixture y /partidos/{id} (docs/openapi.yaml). Sin datos personales.
 export const rondasLlave = ['DIECISEISAVOS', 'OCTAVOS', 'CUARTOS', 'SEMIFINAL', 'FINAL'] as const;
@@ -84,3 +84,39 @@ export const partidoMovidoSchema = z.object({
   avisos: z.array(avisoSchema),
 });
 export type PartidoMovido = z.infer<typeof partidoMovidoSchema>;
+
+// PUT /partidos/{id}/resultado (RF-25, SDD 4.3). Los games van desde la pareja 1. Normal: todos los
+// sets. W.O.: solo ganador, la pareja que se presentó. Abandono: ganador (la que no abandonó) y los
+// sets jugados, con el que estaba en curso al final.
+const setEntrada = z.object({
+  games1: z.number().int().min(0).max(7),
+  games2: z.number().int().min(0).max(7),
+});
+export const resultadoEntradaSchema = z
+  .object({
+    tipo: z.enum(['NORMAL', 'WO', 'ABANDONO']),
+    ganador: z.union([z.literal(1), z.literal(2)]).optional(),
+    sets: z.array(setEntrada).max(3).optional(),
+    confirmarBorrado: z.boolean().default(false),
+  })
+  .refine((d) => d.tipo === 'NORMAL' || d.ganador !== undefined, {
+    path: ['ganador'],
+    message: 'Indicá qué pareja gana.',
+  });
+export type ResultadoEntrada = z.input<typeof resultadoEntradaSchema>;
+
+// GET /agenda (RF-38): el día va de 6:00 a 6:00 en hora argentina.
+export const agendaFiltroSchema = z.object({
+  complejoId: z.string().uuid(),
+  fecha: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ingresá una fecha válida.')
+    .refine((f) => !Number.isNaN(Date.parse(f)), 'Ingresá una fecha válida.'),
+});
+export type AgendaFiltro = z.infer<typeof agendaFiltroSchema>;
+
+export const partidoAgendaSchema = z.object({
+  torneo: z.object({ id: z.string().uuid(), nombre: z.string(), estado: z.enum(estadosTorneo) }),
+  partido: partidoSchema,
+});
+export type PartidoAgenda = z.infer<typeof partidoAgendaSchema>;

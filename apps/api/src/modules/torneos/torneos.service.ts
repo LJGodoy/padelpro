@@ -255,6 +255,13 @@ export class TorneosService {
     return transicionar(estadoEfectivo(t, ahora), 'iniciar');
   }
 
+  estadoAlFinalizar(
+    t: { estado: EstadoTorneo; inscripcionCierraEn: Date },
+    ahora: Date,
+  ): EstadoTorneo {
+    return transicionar(estadoEfectivo(t, ahora), 'finalizar');
+  }
+
   // RF-36: se puede cambiar o quitar en cualquier estado. imagen es null si pasó el tamaño máximo.
   async subirBanner(duenoId: string, id: string, imagen: Buffer | null): Promise<Torneo> {
     await this.cargar(duenoId, id);

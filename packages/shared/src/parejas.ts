@@ -22,6 +22,8 @@ export const parejaSchema = z.object({
   origen: z.enum(['LINK', 'MANUAL']),
   inscriptaEn: z.string(),
   jugadores: z.array(z.object({ jugador: jugadorSchema, pago: z.boolean() })).length(2),
+  // Ya tiene algún resultado cargado: no se puede reemplazar (CU-10). La API siempre lo manda.
+  jugo: z.boolean().default(false),
 });
 export type Pareja = z.infer<typeof parejaSchema>;
 

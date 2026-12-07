@@ -2,22 +2,35 @@ import { randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   aIsoArgentina,
+  desdeHoraArgentina,
   MINUTOS_POR_PARTIDO,
+  type AgendaFiltro,
   type Aviso,
+  type EstadoPareja,
   type Fixture,
   type Intercambio,
   type MoverPartido,
   type ParejaPublica,
+  type PartidoAgenda,
   type PartidoMovido,
+  type ResultadoEntrada,
   type Torneo,
 } from '@padelpro/shared';
 import { ErrorApi } from '../../common/error-api';
-import { tablaDeZona } from '../../reglas/posiciones';
 import { grupoQueSeProgramaJunto } from '../../reglas/turnos';
 import { CircuitosService } from '../circuitos/circuitos.service';
+import { ComplejosService } from '../complejos/complejos.service';
 import { TorneosService } from '../torneos/torneos.service';
 import { origenes, superpuestos } from './armado';
-import { FixtureRepositorio, type FixtureFila } from './fixture.repositorio';
+import {
+  posiciones,
+  propagar,
+  puntajes,
+  resultadoDeEntrada,
+  type PartidoEstado,
+  type ZonaEstado,
+} from './avance';
+import { aEstado, FixtureRepositorio, type FixtureFila, type Juego } from './fixture.repositorio';
 import { cuentanParaElGrupo, planificar } from './programacion';
 
 const DURACION = MINUTOS_POR_PARTIDO * 60_000;
@@ -32,12 +45,56 @@ const aPublica = (p: ConNombres): ParejaPublica => ({
   jugadores: p.jugadores.map((j) => ({ nombre: j.jugador.nombre, apellido: j.jugador.apellido })),
 });
 
+const zonasDe = (zonas: { id: string }[], parejas: Juego['parejas']): ZonaEstado[] =>
+  zonas.map((z) => ({
+    id: z.id,
+    parejas: parejas
+      .filter((p) => p.zonaId === z.id)
+      .sort((a, b) => (a.ordenEnZona ?? 0) - (b.ordenEnZona ?? 0))
+      .map((p) => ({ id: p.id, sorteo: p.sorteo ?? 0 })),
+  }));
+
+const retiradasDe = (parejas: Juego['parejas']): Set<string> =>
+  new Set(parejas.filter((p) => p.estado === 'RETIRADA').map((p) => p.id));
+
+const RONDAS: Record<string, string> = {
+  DIECISEISAVOS: '16avos de final',
+  OCTAVOS: 'octavos de final',
+  CUARTOS: 'cuartos de final',
+  SEMIFINAL: 'semifinal',
+  FINAL: 'final',
+};
+
+// Detalle de RESULTADOS_AFECTADOS: un elemento por resultado que se borraría.
+function afectados(juego: Juego, ids: string[]): ErrorApi {
+  const details = juego.partidos
+    .filter((p) => ids.includes(p.id))
+    .map((p) => {
+      const donde = p.zonaId
+        ? `zona ${juego.zonas.find((z) => z.id === p.zonaId)?.letra}`
+        : RONDAS[p.ronda!];
+      const marcador =
+        p.resultado!.tipo === 'WO'
+          ? 'W.O.'
+          : p.resultado!.sets.map((s) => `${s.games1}-${s.games2}`).join(' ');
+      return { field: p.id, message: `Partido ${p.numero} (${donde}): ${marcador}` };
+    });
+  return new ErrorApi(
+    'RESULTADOS_AFECTADOS',
+    details.length === 1
+      ? 'La corrección borra 1 resultado posterior. Confirmá para seguir.'
+      : `La corrección borra ${details.length} resultados posteriores. Confirmá para seguir.`,
+    details,
+  );
+}
+
 @Injectable()
 export class FixtureService {
   constructor(
     private readonly repo: FixtureRepositorio,
     private readonly torneos: TorneosService,
     private readonly circuitos: CircuitosService,
+    private readonly complejos: ComplejosService,
   ) {}
 
   // CU-12 paso 3. Sin fixture armado responde las listas vacías.
@@ -45,21 +102,24 @@ export class FixtureService {
     await this.delDueno(duenoId, torneoId);
     const f = await this.repo.leer(torneoId);
     const partidos = this.partidos(f);
+    const tablas = posiciones(
+      f.zonas.map((z) => ({
+        id: z.id,
+        parejas: z.parejas.map((p) => ({ id: p.id, sorteo: p.sorteo ?? 0 })),
+      })),
+      f.partidos.map(aEstado),
+    );
     return {
-      zonas: f.zonas.map((z) => ({
+      zonas: f.zonas.map((z, i) => ({
         letra: z.letra,
-        // shortcut: posiciones sin resultados (todos en 0, ordenados por sorteo); P-11 pasa los partidos jugados.
-        posiciones: tablaDeZona(
-          z.parejas.map((p) => ({ id: p.id, sorteo: p.sorteo ?? 0 })),
-          [],
-        ).map((fila, i) => ({
-          puesto: i + 1,
+        posiciones: tablas[i].map((fila, k) => ({
+          puesto: k + 1,
           pareja: aPublica(z.parejas.find((p) => p.id === fila.id)!),
           puntos: fila.puntos,
           diferenciaSets: fila.difSets,
           diferenciaGames: fila.difGames,
           gamesAFavor: fila.gamesFavor,
-          clasifica: null,
+          clasifica: fila.clasifica,
         })),
       })),
       partidos,
@@ -170,6 +230,168 @@ export class FixtureService {
       return estado;
     });
     return this.torneos.ver(duenoId, torneoId, ahora);
+  }
+
+  // CU-13 (RF-25, RF-26, SDD 4.3 y 4.7): con el torneo en juego. Si la corrección borra resultados
+  // posteriores, responde RESULTADOS_AFECTADOS hasta que llega confirmarBorrado.
+  async cargarResultado(
+    duenoId: string,
+    partidoId: string,
+    entrada: ResultadoEntrada,
+    ahora = new Date(),
+  ): Promise<Fixture> {
+    const torneoId = await this.repo.torneoDePartido(partidoId);
+    if (!torneoId || !(await this.torneos.esDelDueno(duenoId, torneoId))) {
+      throw noEncontrado('ese partido');
+    }
+    const resultado = resultadoDeEntrada(entrada);
+    if (!('tipo' in resultado)) {
+      throw new ErrorApi('VALIDACION', 'Revisá el resultado.', [resultado]);
+    }
+    const { antes, despues } = await this.repo.actualizarJuego(torneoId, (t, juego) => {
+      if (this.torneos.estadoAlDia(t, ahora) !== 'EN_JUEGO') {
+        throw estadoInvalido('Los resultados se cargan con el torneo en juego.');
+      }
+      const actual = juego.partidos.find((p) => p.id === partidoId)!;
+      if (!actual.pareja1Id || !actual.pareja2Id) {
+        throw estadoInvalido('Todavía no se sabe quién juega este partido.');
+      }
+      const r = propagar(
+        zonasDe(juego.zonas, juego.parejas),
+        juego.partidos.map((p) => (p.id === partidoId ? { ...p, resultado } : p)),
+        retiradasDe(juego.parejas),
+      );
+      if (r.borrados.length > 0 && !entrada.confirmarBorrado) throw afectados(juego, r.borrados);
+      return { partidos: r.partidos };
+    });
+    const fixture = await this.ver(duenoId, torneoId, ahora);
+    const superpuesto = await this.superpuestosNuevos(duenoId, torneoId, antes, despues);
+    if (superpuesto.length === 0) return fixture;
+    const numeros = despues.filter((p) => superpuesto.includes(p.id)).map((p) => p.numero);
+    return {
+      ...fixture,
+      avisos: [
+        {
+          codigo: 'PARTIDOS_SUPERPUESTOS',
+          mensaje: `Ya se sabe quién juega ${numeros.length === 1 ? 'el partido' : 'los partidos'} ${numeros.join(', ')}: un jugador tiene otro partido a la misma hora, o la cancha está ocupada.`,
+        },
+        ...fixture.avisos.filter((a) => a.codigo !== 'PARTIDOS_SUPERPUESTOS'),
+      ],
+    };
+  }
+
+  // CU-10 con el torneo empezado (SDD 4.7): la pareja queda retirada y pierde por W.O. lo que le
+  // queda. Una anotada solo se anula. Repetirla no cambia nada (EC-28).
+  async retirar(torneoId: string, parejaId: string, ahora = new Date()): Promise<void> {
+    await this.repo.actualizarJuego(torneoId, (t, juego) => {
+      if (this.torneos.estadoAlDia(t, ahora) !== 'EN_JUEGO') {
+        throw estadoInvalido('Con el torneo finalizado o cancelado no se dan de baja parejas.');
+      }
+      const pareja = juego.parejas.find((p) => p.id === parejaId)!;
+      const estado: EstadoPareja =
+        pareja.estado === 'CONFIRMADA' || pareja.estado === 'RETIRADA' ? 'RETIRADA' : 'ANULADA';
+      const parejas = juego.parejas.map((p) => (p.id === parejaId ? { ...p, estado } : p));
+      return {
+        pareja: { id: parejaId, estado },
+        partidos: propagar(zonasDe(juego.zonas, parejas), juego.partidos, retiradasDe(parejas))
+          .partidos,
+      };
+    });
+  }
+
+  // CU-14 (SDD 4.8, ADR-13): con todos los resultados, guarda los puntos con el año del último día
+  // de juego y pasa el torneo a finalizado.
+  async finalizar(duenoId: string, torneoId: string, ahora = new Date()): Promise<Torneo> {
+    await this.delDueno(duenoId, torneoId);
+    await this.repo.actualizarJuego(torneoId, (t, juego) => {
+      const estado = this.torneos.estadoAlFinalizar(t, ahora);
+      const faltan = juego.partidos.filter((p) => !p.resultado);
+      if (faltan.length > 0) {
+        throw new ErrorApi(
+          'ESTADO_INVALIDO',
+          faltan.length === 1
+            ? 'Falta cargar 1 resultado para finalizar el torneo.'
+            : `Faltan cargar ${faltan.length} resultados para finalizar el torneo.`,
+          faltan.map((p) => ({
+            field: p.id,
+            message: `Falta el resultado del partido ${p.numero}.`,
+          })),
+        );
+      }
+      const ultimo = juego.jornadas.reduce((a, j) => (j > a ? j : a), new Date(0));
+      const anio = Number(aIsoArgentina(ultimo).slice(0, 4));
+      return {
+        estado,
+        puntajes: puntajes(zonasDe(juego.zonas, juego.parejas), juego.partidos).flatMap((x) =>
+          juego.parejas
+            .find((p) => p.id === x.parejaId)!
+            .jugadorIds.map((jugadorId) => ({
+              jugadorId,
+              anio,
+              instancia: x.instancia,
+              puntos: x.puntos,
+            })),
+        ),
+      };
+    });
+    return this.torneos.ver(duenoId, torneoId, ahora);
+  }
+
+  // RF-38: un complejo del dueño, de 6:00 a 6:00 (hora argentina), por horario y cancha.
+  async agenda(
+    duenoId: string,
+    { complejoId, fecha }: AgendaFiltro,
+    ahora = new Date(),
+  ): Promise<PartidoAgenda[]> {
+    if (!(await this.complejos.listar(duenoId)).some((c) => c.id === complejoId)) {
+      throw noEncontrado('ese complejo');
+    }
+    const desde = desdeHoraArgentina(fecha, '06:00');
+    const siguiente = new Date(Date.parse(fecha) + 86_400_000).toISOString().slice(0, 10);
+    const { ids, torneos } = await this.repo.agenda(
+      await this.circuitoIds(duenoId),
+      complejoId,
+      desde,
+      desdeHoraArgentina(siguiente, '06:00'),
+    );
+    const porId = new Map(
+      torneos.flatMap((t) => {
+        const torneo = { id: t.id, nombre: t.nombre, estado: this.torneos.estadoAlDia(t, ahora) };
+        return this.partidos(t).map((partido) => [partido.id, { torneo, partido }] as const);
+      }),
+    );
+    return ids.map((id) => porId.get(id)!);
+  }
+
+  // Partidos que recién tienen las dos parejas y se pisan con otro (también de otro torneo).
+  private async superpuestosNuevos(
+    duenoId: string,
+    torneoId: string,
+    antes: PartidoEstado[],
+    despues: PartidoEstado[],
+  ): Promise<string[]> {
+    const definidos = new Set(
+      despues
+        .filter((p) => {
+          const a = antes.find((x) => x.id === p.id)!;
+          return p.pareja1Id && p.pareja2Id && (!a.pareja1Id || !a.pareja2Id);
+        })
+        .map((p) => p.id),
+    );
+    if (definidos.size === 0) return [];
+    const inicios = (await this.repo.leer(torneoId)).partidos.flatMap((p) =>
+      definidos.has(p.id) && p.inicio ? [p.inicio.getTime()] : [],
+    );
+    if (inicios.length === 0) return [];
+    const todos = await this.repo.ubicados(
+      await this.circuitoIds(duenoId),
+      new Date(Math.min(...inicios) - DURACION),
+      new Date(Math.max(...inicios) + DURACION),
+    );
+    return superpuestos(
+      todos.filter((u) => definidos.has(u.id)),
+      todos,
+    );
   }
 
   private partidos(f: FixtureFila): Fixture['partidos'] {

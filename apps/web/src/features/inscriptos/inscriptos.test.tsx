@@ -288,3 +288,73 @@ it('no envía la pareja si falta buscar un DNI', async () => {
   expect(await screen.findAllByText('Buscá el DNI para seguir.')).toHaveLength(2);
   expect(hubo(api, 'POST', '/parejas')).toBeUndefined();
 });
+
+const busquedas = {
+  'GET /jugadores?buscar=30111222': () =>
+    json(200, { data: [jugador(7, 'Luis', 'Gil').jugador], total: 1, page: 1, pageSize: 20 }),
+  'GET /jugadores?buscar=40222333': () =>
+    json(200, {
+      data: [{ ...jugador(8, 'Rosa', 'Paz').jugador, dni: '40222333' }],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+    }),
+};
+const abrirReemplazo = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Reemplazar a Vera y Luna' }));
+  escribir('DNI', '30111222', 0);
+  escribir('DNI', '40222333', 1);
+  for (const b of screen.getAllByRole('button', { name: 'Buscar DNI' })) fireEvent.click(b);
+  await screen.findByText('Rosa Paz, 6ta');
+};
+
+it('reemplaza una pareja con dos jugadores y la lista se vuelve a leer', async () => {
+  const api = simularApi({
+    ...base,
+    ...busquedas,
+    [`POST /parejas/${parejas[2]!.id}/reemplazo`]: () => json(201, nueva),
+  });
+  abrir();
+  await abrirReemplazo();
+  fireEvent.click(screen.getByRole('button', { name: 'Reemplazar pareja' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Reemplazar pareja' })).toBeNull(),
+  );
+  expect(cuerpoDe(api, 'POST', '/reemplazo')).toEqual({
+    jugadores: [{ jugadorId: id(7) }, { jugadorId: id(8) }],
+  });
+});
+
+it('con NO_CUMPLE_REGLAS al reemplazar muestra el mensaje y deja el formulario', async () => {
+  simularApi({
+    ...base,
+    ...busquedas,
+    [`POST /parejas/${parejas[2]!.id}/reemplazo`]: () =>
+      errorApi(409, 'NO_CUMPLE_REGLAS', 'La pareja no cumple las reglas del torneo.'),
+  });
+  abrir();
+  await abrirReemplazo();
+  fireEvent.click(screen.getByRole('button', { name: 'Reemplazar pareja' }));
+  expect(await screen.findByText('La pareja no cumple las reglas del torneo.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reemplazar pareja' })).toBeInTheDocument();
+});
+
+it('con el torneo en juego avisa del W.O. al dar de baja y no deja reemplazar a una pareja que ya jugó', async () => {
+  simularApi({
+    ...base,
+    [`GET /torneos/${torneo.id}`]: () => json(200, { ...torneo, estado: 'EN_JUEGO' }),
+    [`GET /torneos/${torneo.id}/parejas`]: () =>
+      json(
+        200,
+        parejas.map((p, i) => ({ ...p, jugo: i === 0 })),
+      ),
+  });
+  abrir();
+  await screen.findByRole('button', { name: 'Reemplazar a Vera y Luna' });
+  expect(screen.queryByRole('button', { name: 'Reemplazar a Ruiz y Peralta' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Dar de baja a Vera y Luna' }));
+  const dialogo = document.querySelector<HTMLElement>('dialog[open]')!;
+  expect(
+    within(dialogo).getByText(/pierde por W\.O\. todos los partidos que le quedan/),
+  ).toBeInTheDocument();
+});

@@ -11,13 +11,20 @@ import { AvisoError, Enlace, Pantalla } from '../cuentas/formulario';
 import { verTorneo } from '../torneos/api';
 import { Estado } from '../torneos/Estado';
 import { aCampoFecha, deCampoFecha, editable, mostrarFecha } from '../torneos/etiquetas';
-import { armarFixture, intercambiarParejas, iniciarTorneo, moverPartido, verFixture } from './api';
+import {
+  armarFixture,
+  finalizarTorneo,
+  intercambiarParejas,
+  iniciarTorneo,
+  moverPartido,
+  verFixture,
+} from './api';
+import { CargarResultado, comoTermino, nombrePareja } from './Resultado';
 import type { Aviso, Fixture, ParejaPublica, Partido } from './api';
 
 const aErrorApi = (e: unknown) =>
   e instanceof ErrorApi ? e : new ErrorApi('ERROR_INTERNO', 'Algo salió mal. Probá de nuevo.');
 
-const nombrePareja = (p: ParejaPublica) => p.jugadores.map((j) => j.apellido).join(' y ');
 const nombreRonda = {
   DIECISEISAVOS: 'Dieciseisavos',
   OCTAVOS: 'Octavos',
@@ -174,6 +181,47 @@ function Iniciar({ torneoId, deshabilitado }: { torneoId: string; deshabilitado:
         <p>
           El torneo pasa a "en juego". Después ya no se puede volver a armar el fixture ni
           intercambiar parejas.
+        </p>
+      </Dialogo>
+    </>
+  );
+}
+
+/** RF-26, RF-35: cierra el torneo y suma los puntos al ranking, tras confirmar. */
+function Finalizar({ torneoId }: { torneoId: string }) {
+  const cliente = useQueryClient();
+  const [abierto, setAbierto] = useState(false);
+  const relerSiCambio = useRelerSiCambio(torneoId);
+  const finalizar = useMutation({
+    mutationFn: () => finalizarTorneo(torneoId),
+    onSuccess: (torneo) => {
+      cliente.setQueryData(['torneo', torneoId], torneo);
+      void cliente.invalidateQueries({ queryKey: ['torneos'] });
+      setAbierto(false);
+    },
+    onError: relerSiCambio,
+  });
+  const cerrar = () => {
+    setAbierto(false);
+    finalizar.reset();
+  };
+  return (
+    <>
+      <Boton variante="secundario" onClick={() => setAbierto(true)}>
+        Finalizar torneo
+      </Boton>
+      <Dialogo
+        abierto={abierto}
+        titulo="¿Finalizar el torneo?"
+        textoConfirmar="Finalizar torneo"
+        enviando={finalizar.isPending}
+        onConfirmar={() => finalizar.mutate()}
+        onCancelar={cerrar}
+      >
+        <ErrorFixture error={finalizar.error} />
+        <p>
+          Se suman los puntos al ranking. Después ya no se pueden cargar ni corregir resultados.
+          Hacen falta todos los resultados.
         </p>
       </Dialogo>
     </>
@@ -363,13 +411,17 @@ function FilaPartido({
   canchas,
   torneoId,
   puedeMover,
+  puedeCargar,
   alMover,
+  alGuardar,
 }: {
   partido: Partido;
   canchas: Fixture['canchas'];
   torneoId: string;
   puedeMover: boolean;
+  puedeCargar: boolean;
   alMover: (avisos: Aviso[]) => void;
+  alGuardar: (fixture: Fixture) => void;
 }) {
   return (
     <li className="border-t border-linea py-3 first:border-t-0">
@@ -384,7 +436,7 @@ function FilaPartido({
       {partido.sets.length > 0 && (
         <p>
           {partido.sets.map((s) => `${s.games1}-${s.games2}`).join(' ')}
-          {partido.resultado && partido.resultado !== 'NORMAL' && ` (${partido.resultado})`}
+          {comoTermino(partido.resultado)}
         </p>
       )}
       <div className="flex items-center justify-between gap-3">
@@ -397,6 +449,9 @@ function FilaPartido({
           <MoverPartido partido={partido} canchas={canchas} torneoId={torneoId} alMover={alMover} />
         )}
       </div>
+      {puedeCargar && partido.pareja1 && partido.pareja2 && (
+        <CargarResultado partido={partido} alGuardar={alGuardar} />
+      )}
     </li>
   );
 }
@@ -412,6 +467,7 @@ function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) 
 
 function Contenido({ torneoId }: { torneoId: string }) {
   const [avisosMovida, setAvisosMovida] = useState<Aviso[]>([]);
+  const guardar = useGuardarFixture(torneoId);
   const torneo = useQuery({ queryKey: ['torneo', torneoId], queryFn: () => verTorneo(torneoId) });
   const consulta = useQuery({
     queryKey: ['fixture', torneoId],
@@ -444,6 +500,7 @@ function Contenido({ torneoId }: { torneoId: string }) {
                     {t.estado === 'INSCRIPCION_CERRADA' && fixture && (
                       <Iniciar torneoId={t.id} deshabilitado={fixture.desactualizado} />
                     )}
+                    {enJuego && fixture && <Finalizar torneoId={t.id} />}
                     {!antes && !enJuego && (
                       <p className="text-secundario">Este torneo ya no admite cambios.</p>
                     )}
@@ -454,7 +511,7 @@ function Contenido({ torneoId }: { torneoId: string }) {
                       el torneo.
                     </p>
                   )}
-                  {fixture && <Avisos avisos={fixture.avisos} />}
+                  {fixture && t.estado !== 'FINALIZADO' && <Avisos avisos={fixture.avisos} />}
                   <Avisos avisos={avisosMovida} />
                   {!fixture ? (
                     <p className="mt-5 rounded-lg border border-linea p-4 text-center">
@@ -496,7 +553,9 @@ function Contenido({ torneoId }: { torneoId: string }) {
                                   canchas={fixture.canchas}
                                   torneoId={t.id}
                                   puedeMover={antes || enJuego}
+                                  puedeCargar={enJuego}
                                   alMover={setAvisosMovida}
+                                  alGuardar={guardar}
                                 />
                               ))}
                             </ul>
@@ -514,7 +573,9 @@ function Contenido({ torneoId }: { torneoId: string }) {
                                 canchas={fixture.canchas}
                                 torneoId={t.id}
                                 puedeMover={antes || enJuego}
+                                puedeCargar={enJuego}
                                 alMover={setAvisosMovida}
+                                alGuardar={guardar}
                               />
                             ))}
                         </ul>

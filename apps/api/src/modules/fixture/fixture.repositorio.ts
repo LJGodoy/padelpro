@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type { EstadoTorneo } from '@padelpro/shared';
+import type { EstadoPareja, EstadoTorneo } from '@padelpro/shared';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../common/prisma.service';
+import type { Instancia } from '../../reglas/puntos';
 import type { Ubicado } from './armado';
+import type { PartidoEstado, ResultadoGuardado } from './avance';
 import {
   cuentanParaElGrupo,
   type Plan,
@@ -89,6 +91,71 @@ const camposFixture = {
   },
 } satisfies Prisma.TorneoSelect;
 export type FixtureFila = Prisma.TorneoGetPayload<{ select: typeof camposFixture }>;
+
+const camposJuego = {
+  jornadas: { select: { inicio: true } },
+  zonas: { orderBy: { letra: 'asc' }, select: { id: true, letra: true } },
+  parejas: {
+    select: {
+      id: true,
+      estado: true,
+      zonaId: true,
+      ordenEnZona: true,
+      sorteo: true,
+      jugadores: { select: { jugadorId: true } },
+    },
+  },
+  partidos: {
+    orderBy: { numero: 'asc' },
+    select: {
+      ...camposPartido,
+      resultado: true,
+      ganador: true,
+      sets: { select: { games1: true, games2: true }, orderBy: { numero: 'asc' } },
+    },
+  },
+} satisfies Prisma.TorneoSelect;
+
+// Lo que necesitan los resultados, las bajas y el cierre (P-11), leído con el torneo bloqueado.
+export interface Juego {
+  jornadas: Date[];
+  zonas: { id: string; letra: string }[];
+  parejas: {
+    id: string;
+    estado: EstadoPareja;
+    zonaId: string | null;
+    ordenEnZona: number | null;
+    sorteo: number | null;
+    jugadorIds: string[];
+  }[];
+  partidos: PartidoEstado[];
+}
+export interface CambiosJuego {
+  partidos?: PartidoEstado[];
+  pareja?: { id: string; estado: EstadoPareja };
+  estado?: EstadoTorneo;
+  puntajes?: { jugadorId: string; anio: number; instancia: Instancia; puntos: number }[];
+}
+
+type ConResultado = {
+  resultado: ResultadoGuardado['tipo'] | null;
+  ganador: number | null;
+  sets: ResultadoGuardado['sets'];
+};
+export const aEstado = <T extends ConResultado>(
+  p: T,
+): Omit<T, 'resultado' | 'ganador' | 'sets'> & { resultado: ResultadoGuardado | null } => {
+  const { resultado, ganador, sets, ...resto } = p;
+  return {
+    ...resto,
+    resultado: resultado && { tipo: resultado, ganador: ganador === 2 ? 2 : 1, sets },
+  };
+};
+
+const mismoPartido = (a: PartidoEstado, b: PartidoEstado): boolean =>
+  a.pareja1Id === b.pareja1Id &&
+  a.pareja2Id === b.pareja2Id &&
+  JSON.stringify(a.resultado) === JSON.stringify(b.resultado);
 
 // Armado con muchos partidos: el cálculo de horarios puede pasar los 5 segundos por defecto.
 const TIEMPO_MAXIMO = 60_000;
@@ -277,6 +344,104 @@ export class FixtureRepositorio {
       const data = decidir({ ...t, canchaIds: canchas.map((c) => c.canchaId) }, actual);
       await tx.partido.update({ where: { id: partidoId }, data });
     });
+  }
+
+  // P-11 (EC-31): con el torneo bloqueado, lee el juego, decide y guarda solo lo que cambió.
+  // Devuelve los partidos de antes y de después.
+  actualizarJuego(
+    torneoId: string,
+    decidir: (t: TorneoEstado, juego: Juego) => CambiosJuego,
+  ): Promise<{ antes: PartidoEstado[]; despues: PartidoEstado[] }> {
+    return this.prisma.$transaction(async (tx) => {
+      const t = await this.bloquear(tx, torneoId);
+      const f = await tx.torneo.findUniqueOrThrow({ where: { id: torneoId }, select: camposJuego });
+      const antes = f.partidos.map(aEstado);
+      const cambios = decidir(t, {
+        jornadas: f.jornadas.map((j) => j.inicio),
+        zonas: f.zonas,
+        parejas: f.parejas.map(({ jugadores, ...p }) => ({
+          ...p,
+          jugadorIds: jugadores.map((j) => j.jugadorId),
+        })),
+        partidos: antes,
+      });
+      if (cambios.pareja) {
+        const { id, estado } = cambios.pareja;
+        await tx.pareja.update({ where: { id }, data: { estado, activa: estado !== 'ANULADA' } });
+      }
+      const despues = cambios.partidos ?? antes;
+      // Pocos partidos cambian por vez: se actualizan de a uno, sin arreglos con nulos.
+      const cambiados = despues.filter(
+        (p) =>
+          !mismoPartido(
+            p,
+            antes.find((a) => a.id === p.id)!,
+          ),
+      );
+      for (const p of cambiados) {
+        await tx.partido.updateMany({
+          where: { id: p.id },
+          data: {
+            pareja1Id: p.pareja1Id,
+            pareja2Id: p.pareja2Id,
+            resultado: p.resultado?.tipo ?? null,
+            ganador: p.resultado?.ganador ?? null,
+          },
+        });
+      }
+      if (cambiados.length > 0) {
+        await tx.setPartido.deleteMany({
+          where: { partidoId: { in: cambiados.map((p) => p.id) } },
+        });
+        await tx.setPartido.createMany({
+          data: cambiados.flatMap((p) =>
+            (p.resultado?.sets ?? []).map((s, i) => ({ partidoId: p.id, numero: i + 1, ...s })),
+          ),
+        });
+      }
+      if (cambios.puntajes?.length) {
+        await tx.puntaje.createMany({ data: cambios.puntajes.map((x) => ({ ...x, torneoId })) });
+      }
+      if (cambios.estado) {
+        const finalizadoEn = cambios.estado === 'FINALIZADO' ? new Date() : null;
+        await tx.torneo.update({
+          where: { id: torneoId },
+          data: { estado: cambios.estado, finalizadoEn },
+        });
+      }
+      return { antes, despues };
+    });
+  }
+
+  // RF-38: torneos del dueño con partidos en ese complejo entre desde y hasta, salvo cancelados.
+  async agenda(
+    circuitoIds: string[],
+    complejoId: string,
+    desde: Date,
+    hasta: Date,
+  ): Promise<{
+    ids: string[];
+    torneos: (FixtureFila & {
+      id: string;
+      nombre: string;
+      estado: EstadoTorneo;
+      inscripcionCierraEn: Date;
+    })[];
+  }> {
+    const partidos = await this.prisma.partido.findMany({
+      where: {
+        torneo: { circuitoId: { in: circuitoIds }, estado: { not: 'CANCELADO' } },
+        cancha: { complejoId },
+        inicio: { gte: desde, lt: hasta },
+      },
+      orderBy: [{ inicio: 'asc' }, { cancha: { nombre: 'asc' } }, { numero: 'asc' }],
+      select: { id: true, torneoId: true },
+    });
+    const torneos = await this.prisma.torneo.findMany({
+      where: { id: { in: [...new Set(partidos.map((p) => p.torneoId))] } },
+      select: { ...camposFixture, id: true, nombre: true, estado: true, inscripcionCierraEn: true },
+    });
+    return { ids: partidos.map((p) => p.id), torneos };
   }
 
   // Partidos con horario de los torneos del dueño que pueden pisarse con [desde, hasta).
