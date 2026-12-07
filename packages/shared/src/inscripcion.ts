@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { estadosTorneo, tiposTorneo } from './torneos';
+import { fixtureSchema } from './fixture';
 
-// Pedidos y respuestas de /publico/torneos y /publico/banners (docs/openapi.yaml). Los usan la API y
+// Pedidos y respuestas de /publico (docs/openapi.yaml). Los usan la API y
 // el formulario de inscripción de la web.
 export const sexos = ['FEMENINO', 'MASCULINO'] as const;
 export type Sexo = (typeof sexos)[number];
@@ -85,7 +86,42 @@ export const torneoPublicoSchema = z.object({
   parejasConfirmadas: z.number().int(),
   bannerId: z.string().uuid().nullable(),
   jornadas: z.array(z.object({ inicio: z.string(), fin: z.string() })),
-  // shortcut: siempre null hasta que P-10 y P-12 agreguen el fixture.
-  fixture: z.null(),
+  // Desde que el torneo está en juego (P-12). Avisos, canchas y torneosAfectados van vacíos.
+  fixture: fixtureSchema.nullable(),
 });
 export type TorneoPublico = z.infer<typeof torneoPublicoSchema>;
+
+// GET /publico/circuitos/{slug}: sin los torneos en borrador.
+export const circuitoPublicoSchema = z.object({
+  nombre: z.string(),
+  tipoCategoria: z.enum(['PURA', 'SUMA']),
+  valorCategoria: z.number().int(),
+  aniosRanking: z.array(z.number().int()),
+  torneos: z.array(
+    z.object({
+      codigo: z.string(),
+      nombre: z.string(),
+      tipo: z.enum(tiposTorneo),
+      estado: z.enum(estadosTorneo),
+    }),
+  ),
+});
+export type CircuitoPublico = z.infer<typeof circuitoPublicoSchema>;
+
+// GET /publico/circuitos/{slug}/ranking. Sin anio, el año en curso.
+export const rankingFiltroSchema = z.object({
+  tipo: z.enum(tiposTorneo),
+  anio: z.coerce.number().int().min(2026).optional(),
+});
+export type RankingFiltro = z.infer<typeof rankingFiltroSchema>;
+
+// Los empatados en todo comparten el puesto (RN-07).
+export const filaRankingSchema = z.object({
+  puesto: z.number().int(),
+  nombre: z.string(),
+  apellido: z.string(),
+  puntos: z.number().int(),
+  titulos: z.number().int(),
+  finales: z.number().int(),
+});
+export type FilaRanking = z.infer<typeof filaRankingSchema>;
