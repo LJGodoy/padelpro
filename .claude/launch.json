@@ -14,6 +14,23 @@
         "--strictPort"
       ],
       "port": 5273
+    },
+    {
+      "name": "web-demo",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@padelpro/web",
+        "exec",
+        "vite",
+        "--port",
+        "5274",
+        "--strictPort"
+      ],
+      "port": 5274,
+      "env": {
+        "VITE_API_PROXY": "https://padelpro-lac.vercel.app"
+      }
     }
   ]
 }
