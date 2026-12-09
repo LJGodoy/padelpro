@@ -71,9 +71,10 @@ async function dueno(email: string): Promise<string> {
   return sesionSchema.parse(r.cuerpo).accessToken;
 }
 
-async function nuevoCircuito(token: string): Promise<string> {
+async function nuevoCircuito(token: string, tipo = 'MASCULINO'): Promise<string> {
   const r = await pedir('POST', '/circuitos', token, {
     nombre: 'Liga',
+    tipo,
     tipoCategoria: 'PURA',
     valorCategoria: 5,
   });
@@ -115,7 +116,6 @@ const entrada = (extra: object = {}): Record<string, unknown> => ({
   circuitoId: circuitoAna,
   complejoId: sedeAna.id,
   nombre: 'Apertura',
-  tipo: 'MASCULINO',
   cupoParejas: 8,
   inscripcionCierraEn: enDias(10),
   jornadas: [jornada(9)],
@@ -207,12 +207,14 @@ describe('crear y ver', () => {
     expect(lista.map((x) => x.id)).toEqual([t.id]);
   });
 
-  it('RN-04: el tipo es femenino, masculino o mixto', async () => {
+  it('RN-04: el torneo toma el tipo de su circuito y no el que mande el pedido', async () => {
     for (const tipo of ['FEMENINO', 'MASCULINO', 'MIXTO']) {
-      expect((await pedir('POST', '/torneos', ana, entrada({ tipo }))).status).toBe(201);
+      const circuitoId = await nuevoCircuito(ana, tipo);
+      const r = await pedir('POST', '/torneos', ana, entrada({ circuitoId, tipo: 'LIBRE' }));
+      expect([r.status, torneo(r).tipo]).toEqual([201, tipo]);
+      const guardado = await prisma.torneo.findUniqueOrThrow({ where: { id: torneo(r).id } });
+      expect(guardado.tipo).toBe(tipo);
     }
-    const r = await pedir('POST', '/torneos', ana, entrada({ tipo: 'LIBRE' }));
-    expect([r.status, campos(r)]).toEqual([400, ['tipo']]);
   });
 
   it('con datos inválidos responde VALIDACION con el campo', async () => {
@@ -454,12 +456,12 @@ describe('abrir la inscripción (RF-09, RF-35)', () => {
 
 describe('editar (PATCH)', () => {
   it('en borrador cambia todo', async () => {
-    const otroCircuito = await nuevoCircuito(ana);
+    const otroCircuito = await nuevoCircuito(ana, 'MIXTO');
     const t = await crear();
+    expect(t.tipo).toBe('MASCULINO');
     const r = await pedir('PATCH', `/torneos/${t.id}`, ana, {
       circuitoId: otroCircuito,
       nombre: 'Clausura',
-      tipo: 'MIXTO',
       cupoParejas: 16,
       inscripcionCierraEn: enDias(12),
       jornadas: [jornada(10), jornada(10, 21)],
@@ -476,14 +478,14 @@ describe('editar (PATCH)', () => {
     });
   });
 
-  it('con la inscripción abierta no cambia tipo ni circuito, pero sí el resto', async () => {
+  it('con la inscripción abierta no cambia el circuito, pero sí el resto', async () => {
     const t = await crear();
     await pedir('POST', `/torneos/${t.id}/abrir-inscripcion`, ana, {});
-    for (const cambio of [{ tipo: 'MIXTO' }, { circuitoId: await nuevoCircuito(ana) }]) {
-      const r = await pedir('PATCH', `/torneos/${t.id}`, ana, cambio);
-      expect([r.status, codigo(r)]).toEqual([409, 'ESTADO_INVALIDO']);
-    }
-    // El formulario entero, con tipo y circuito sin cambios, se acepta.
+    const r409 = await pedir('PATCH', `/torneos/${t.id}`, ana, {
+      circuitoId: await nuevoCircuito(ana),
+    });
+    expect([r409.status, codigo(r409)]).toEqual([409, 'ESTADO_INVALIDO']);
+    // El formulario entero, con el circuito sin cambios, se acepta.
     const r = await pedir('PATCH', `/torneos/${t.id}`, ana, entrada({ nombre: 'Nuevo' }));
     expect(torneo(r)).toMatchObject({ nombre: 'Nuevo', estado: 'INSCRIPCION_ABIERTA' });
   });

@@ -53,6 +53,7 @@ async function dueno(email: string): Promise<string> {
 const codigo = (r: Resultado): string => respuestaErrorSchema.parse(r.cuerpo).error.code;
 const circuito = (nombre: string, tipoCategoria = 'PURA', valorCategoria = 4): object => ({
   nombre,
+  tipo: 'MASCULINO',
   tipoCategoria,
   valorCategoria,
 });
@@ -105,6 +106,7 @@ describe('circuitos', () => {
     expect(circuitoSchema.parse(creado.cuerpo)).toMatchObject({
       nombre: 'Liga Norte',
       slug: 'liga-norte',
+      tipo: 'MASCULINO',
       tipoCategoria: 'SUMA',
       valorCategoria: 12,
     });
@@ -158,7 +160,16 @@ describe('circuitos', () => {
   });
 
   it('con datos inválidos responde VALIDACION', async () => {
-    for (const cuerpo of [{}, circuito(''), circuito('x'.repeat(101)), circuito('A', 'OTRA', 3)]) {
+    const sinTipo = { nombre: 'A', tipoCategoria: 'PURA', valorCategoria: 4 };
+    const tipoLibre = { ...circuito('A'), tipo: 'LIBRE' };
+    for (const cuerpo of [
+      {},
+      circuito(''),
+      circuito('x'.repeat(101)),
+      circuito('A', 'OTRA', 3),
+      sinTipo,
+      tipoLibre,
+    ]) {
       const r = await pedir('POST', '/circuitos', ana, cuerpo);
       expect(r.status).toBe(400);
       expect(codigo(r)).toBe('VALIDACION');
@@ -190,12 +201,22 @@ describe('circuitos', () => {
     expect(new Set(slugs).size).toBe(4);
   });
 
-  it('al editar cambia el nombre pero no el slug ni la categoría', async () => {
+  it('el tipo es femenino, masculino o mixto y se devuelve al crear y al listar', async () => {
+    for (const tipo of ['FEMENINO', 'MASCULINO', 'MIXTO']) {
+      const r = await pedir('POST', '/circuitos', ana, { ...circuito(`Circuito ${tipo}`), tipo });
+      expect([r.status, circuitoSchema.parse(r.cuerpo).tipo]).toEqual([201, tipo]);
+    }
+    const lista = z.array(circuitoSchema).parse((await pedir('GET', '/circuitos', ana)).cuerpo);
+    expect(lista.map((c) => c.tipo)).toEqual(['FEMENINO', 'MASCULINO', 'MIXTO']);
+  });
+
+  it('al editar cambia el nombre pero no el slug, el tipo ni la categoría', async () => {
     const { id } = circuitoSchema.parse(
       (await pedir('POST', '/circuitos', ana, circuito('Nombre Viejo', 'SUMA', 10))).cuerpo,
     );
     const r = await pedir('PATCH', `/circuitos/${id}`, ana, {
       nombre: 'Nombre Nuevo',
+      tipo: 'MIXTO',
       tipoCategoria: 'PURA',
       valorCategoria: 1,
     });
@@ -203,6 +224,7 @@ describe('circuitos', () => {
     expect(circuitoSchema.parse(r.cuerpo)).toMatchObject({
       nombre: 'Nombre Nuevo',
       slug: 'nombre-viejo',
+      tipo: 'MASCULINO',
       tipoCategoria: 'SUMA',
       valorCategoria: 10,
     });

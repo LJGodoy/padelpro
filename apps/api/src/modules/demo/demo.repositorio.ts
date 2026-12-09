@@ -44,6 +44,7 @@ export class DemoRepositorio {
       p.partido.createMany({ data: d.partidos }),
       p.setPartido.createMany({ data: d.sets }),
       p.puntaje.createMany({ data: d.puntajes }),
+      p.cambioCategoria.createMany({ data: d.cambiosCategoria }),
     ]);
     return resultado[11] as Usuario;
   }

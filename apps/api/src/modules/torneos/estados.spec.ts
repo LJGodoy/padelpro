@@ -57,11 +57,11 @@ describe('máquina de estados del torneo', () => {
     );
   });
 
-  it('edición: tipo y circuito solo en borrador, la fecha de cierre hasta que cierra y el resto hasta que empieza', () => {
-    expect(codigoDe(() => controlarEdicion('BORRADOR', ['tipo', 'circuitoId', 'jornadas']))).toBe(
+  it('edición: el circuito solo en borrador, la fecha de cierre hasta que cierra y el resto hasta que empieza', () => {
+    expect(codigoDe(() => controlarEdicion('BORRADOR', ['circuitoId', 'jornadas']))).toBe(
       undefined,
     );
-    expect(codigoDe(() => controlarEdicion('INSCRIPCION_ABIERTA', ['tipo']))).toBe(
+    expect(codigoDe(() => controlarEdicion('INSCRIPCION_ABIERTA', ['circuitoId']))).toBe(
       'ESTADO_INVALIDO',
     );
     expect(codigoDe(() => controlarEdicion('INSCRIPCION_ABIERTA', ['inscripcionCierraEn']))).toBe(

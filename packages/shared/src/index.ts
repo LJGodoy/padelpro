@@ -11,6 +11,7 @@ export * from './fechas';
 export * from './inscripcion';
 export * from './jugadores';
 export * from './parejas';
+export * from './ranking';
 export * from './torneos';
 export * from './validacion';
 // Los esquemas de la API usan este z: así api y shared comparten una sola copia de Zod.

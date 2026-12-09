@@ -30,16 +30,23 @@ describe('datosDemo', () => {
     for (const estado of ['FINALIZADO', 'EN_JUEGO', 'INSCRIPCION_ABIERTA']) {
       expect(datos.torneos.filter((t) => t.estado === estado)).toHaveLength(3);
     }
-    // Los tres tipos terminados, para que haya ranking de cada uno.
-    expect(
-      new Set(datos.torneos.filter((t) => t.estado === 'FINALIZADO').map((t) => t.tipo)).size,
-    ).toBe(3);
+    // Cada circuito tiene un solo tipo, el de sus 3 torneos, y entre los tres están los tres tipos.
+    for (const c of datos.circuitos) {
+      const propios = datos.torneos.filter((t) => t.circuitoId === c.id);
+      expect(propios).toHaveLength(3);
+      expect(propios.every((t) => t.tipo === c.tipo)).toBe(true);
+    }
+    expect(new Set(datos.circuitos.map((c) => c.tipo)).size).toBe(3);
     expect(new Set(datos.jugadores.map((j) => j.dni)).size).toBe(datos.jugadores.length);
     expect(datos.jugadores.every((j) => /^\d{8}$/.test(j.dni))).toBe(true);
   });
 
   it('parejas válidas según las reglas del circuito, sin jugadores repetidos por torneo', () => {
-    const jugador = new Map(datos.jugadores.map((j) => [j.id, j]));
+    // Las parejas se armaron antes de los ascensos: se controlan con la categoría de entonces.
+    const antes = new Map(datos.cambiosCategoria.map((x) => [x.jugadorId, x.categoriaAnterior]));
+    const jugador = new Map(
+      datos.jugadores.map((j) => [j.id!, { ...j, categoria: antes.get(j.id!) ?? j.categoria }]),
+    );
     for (const t of datos.torneos) {
       const c = datos.circuitos.find((x) => x.id === t.circuitoId)!;
       const parejas = porTorneo(datos.parejas, t.id);
@@ -82,5 +89,25 @@ describe('datosDemo', () => {
     }
     const tipos = new Set(datos.partidos.map((p) => p.resultado));
     expect(tipos).toEqual(new Set(['NORMAL', 'WO', 'ABANDONO', null]));
+  });
+
+  it('un campeón por circuito asciende después de que termina su torneo', () => {
+    expect(datos.cambiosCategoria).toHaveLength(3);
+    for (const c of datos.circuitos) {
+      const finalizado = datos.torneos.find(
+        (t) => t.circuitoId === c.id && t.estado === 'FINALIZADO',
+      )!;
+      const campeones = new Set(
+        porTorneo(datos.puntajes, finalizado.id)
+          .filter((p) => p.instancia === 'CAMPEON')
+          .map((p) => p.jugadorId),
+      );
+      const cambio = datos.cambiosCategoria.find((x) => campeones.has(x.jugadorId))!;
+      expect(cambio.categoriaNueva).toBeLessThan(cambio.categoriaAnterior);
+      expect(cambio.cambiadaEn! > finalizado.finalizadoEn!).toBe(true);
+      expect(datos.jugadores.find((j) => j.id === cambio.jugadorId)!.categoria).toBe(
+        cambio.categoriaNueva,
+      );
+    }
   });
 });

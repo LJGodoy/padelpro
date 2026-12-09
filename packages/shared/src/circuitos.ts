@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tiposTorneo } from './torneos';
 
 // Pedidos y respuestas de /circuitos y /complejos (docs/openapi.yaml). Los usan la API y la web.
 const nombre = z.string().trim().min(1).max(100);
@@ -7,6 +8,8 @@ const nombre = z.string().trim().min(1).max(100);
 export const circuitoEntradaSchema = z
   .object({
     nombre,
+    // El circuito fija el tipo de sus torneos y de su ranking: no se cambia después.
+    tipo: z.enum(tiposTorneo),
     tipoCategoria: z.enum(['PURA', 'SUMA']),
     valorCategoria: z.coerce.number().int(),
   })
@@ -29,6 +32,7 @@ export const circuitoSchema = z.object({
   id: z.string().uuid(),
   nombre: z.string(),
   slug: z.string(),
+  tipo: z.enum(tiposTorneo),
   tipoCategoria: z.enum(['PURA', 'SUMA']),
   valorCategoria: z.number().int(),
 });

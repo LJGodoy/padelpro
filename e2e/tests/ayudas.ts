@@ -83,10 +83,11 @@ export interface TorneoCreado {
   torneo: { id: string; codigoPublico: string };
 }
 
-/** Circuito puro de 6ta, un complejo con dos canchas y un torneo masculino con la inscripción abierta. */
+/** Circuito puro de 6ta, un complejo con dos canchas y un torneo (masculino, como su circuito) con la inscripción abierta. */
 export async function torneoAbierto(api: Api, nombre: string, cupo: number): Promise<TorneoCreado> {
   const circuito = await api.post<Id & { slug: string }>('/circuitos', {
     nombre: `Circuito ${nombre}`,
+    tipo: 'MASCULINO',
     tipoCategoria: 'PURA',
     valorCategoria: 6,
   });
@@ -100,7 +101,6 @@ export async function torneoAbierto(api: Api, nombre: string, cupo: number): Pro
     circuitoId: circuito.id,
     complejoId: complejo.id,
     nombre: `Torneo ${nombre}`,
-    tipo: 'MASCULINO',
     cupoParejas: cupo,
     inscripcionCierraEn: conZona(enDias(5, '12:00')),
     jornadas: [

@@ -94,6 +94,7 @@ export type TorneoPublico = z.infer<typeof torneoPublicoSchema>;
 // GET /publico/circuitos/{slug}: sin los torneos en borrador.
 export const circuitoPublicoSchema = z.object({
   nombre: z.string(),
+  tipo: z.enum(tiposTorneo),
   tipoCategoria: z.enum(['PURA', 'SUMA']),
   valorCategoria: z.number().int(),
   aniosRanking: z.array(z.number().int()),
@@ -107,21 +108,3 @@ export const circuitoPublicoSchema = z.object({
   ),
 });
 export type CircuitoPublico = z.infer<typeof circuitoPublicoSchema>;
-
-// GET /publico/circuitos/{slug}/ranking. Sin anio, el año en curso.
-export const rankingFiltroSchema = z.object({
-  tipo: z.enum(tiposTorneo),
-  anio: z.coerce.number().int().min(2026).optional(),
-});
-export type RankingFiltro = z.infer<typeof rankingFiltroSchema>;
-
-// Los empatados en todo comparten el puesto (RN-07).
-export const filaRankingSchema = z.object({
-  puesto: z.number().int(),
-  nombre: z.string(),
-  apellido: z.string(),
-  puntos: z.number().int(),
-  titulos: z.number().int(),
-  finales: z.number().int(),
-});
-export type FilaRanking = z.infer<typeof filaRankingSchema>;

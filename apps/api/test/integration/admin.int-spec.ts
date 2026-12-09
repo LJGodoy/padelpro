@@ -79,7 +79,7 @@ async function torneoAbierto(token: string): Promise<string> {
     (
       await pedir('POST', '/circuitos', {
         credencial: token,
-        cuerpo: { nombre: 'Liga', tipoCategoria: 'PURA', valorCategoria: 7 },
+        cuerpo: { nombre: 'Liga', tipo: 'MASCULINO', tipoCategoria: 'PURA', valorCategoria: 7 },
       })
     ).cuerpo,
   ).id;
@@ -103,7 +103,6 @@ async function torneoAbierto(token: string): Promise<string> {
           circuitoId,
           complejoId,
           nombre: 'Apertura',
-          tipo: 'MASCULINO',
           cupoParejas: 3,
           inscripcionCierraEn: enDias(10),
           jornadas: [{ inicio: enDias(20, 12), fin: enDias(20, 21) }],

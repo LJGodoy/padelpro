@@ -91,7 +91,6 @@ async function nuevoTorneo(
     complejoId,
     canchaIds,
     nombre: 'Apertura',
-    tipo: 'MASCULINO',
     cupoParejas: 3,
     inscripcionCierraEn: enDias(10),
     jornadas: [{ inicio: enDias(20, 12), fin: enDias(20, 21) }],
@@ -115,11 +114,16 @@ beforeAll(async () => {
   ana = await dueno('ana@ejemplo.test');
   beto = await dueno('beto@ejemplo.test');
 
-  const circuito = async (tipoCategoria: string, valorCategoria: number): Promise<string> =>
+  const circuito = async (
+    tipoCategoria: string,
+    valorCategoria: number,
+    tipo = 'MASCULINO',
+  ): Promise<string> =>
     circuitoSchema.parse(
       (
         await pedir('POST', '/circuitos', ana.token, {
           nombre: 'Liga',
+          tipo,
           tipoCategoria,
           valorCategoria,
         })
@@ -133,6 +137,7 @@ beforeAll(async () => {
     return { id, cancha: z.object({ id: z.string() }).parse(r.cuerpo).id };
   };
   const pura7 = await circuito('PURA', 7);
+  const pura7Femenino = await circuito('PURA', 7, 'FEMENINO');
   const suma9 = await circuito('SUMA', 9);
   const sede = await complejo('Club Sede');
   const otro = await complejo('Club Anexo');
@@ -143,7 +148,7 @@ beforeAll(async () => {
   abiertoId = abierto.id;
   const subido = await pedir('PUT', `/torneos/${abierto.id}/banner`, ana.token, banner);
   bannerId = torneoSchema.parse(subido.cuerpo).bannerId ?? '';
-  codigos.femenino = (await nuevoTorneo(pura7, sede.id, ambas, { tipo: 'FEMENINO' })).codigo;
+  codigos.femenino = (await nuevoTorneo(pura7Femenino, sede.id, ambas, {})).codigo;
   codigos.suma = (await nuevoTorneo(suma9, sede.id, ambas, {})).codigo;
 
   const forzado = async (data: Prisma.TorneoUpdateInput): Promise<string> => {

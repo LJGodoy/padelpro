@@ -5,12 +5,12 @@ import {
   circuitoPublicoSchema,
   circuitoSchema,
   complejoSchema,
-  filaRankingSchema,
+  rankingSchema,
   respuestaErrorSchema,
   sesionSchema,
   torneoPublicoSchema,
+  torneosDelJugadorSchema,
   torneoSchema,
-  z,
 } from '@padelpro/shared';
 import { PrismaClient } from '@prisma/client';
 import { AppModule } from '../../src/app.module';
@@ -62,6 +62,7 @@ let token: string;
 let duenoId: string;
 let circuitoId: string;
 let slug: string;
+let otroCircuitoId: string;
 let complejoId: string;
 let canchaId: string;
 const contacto: string[] = []; // dni y teléfonos que nunca deben salir
@@ -86,13 +87,12 @@ async function jugador(apellido: string, nombre = 'Juan'): Promise<string> {
 }
 
 let dia = 40;
-async function torneo(tipo: 'MASCULINO' | 'FEMENINO', abrir = true): Promise<string> {
+async function torneo(abrir = true, circuito = circuitoId): Promise<string> {
   const enDia = dia++;
   const r = await pedir('POST', '/torneos', token, {
-    circuitoId,
+    circuitoId: circuito,
     complejoId,
     nombre: `Torneo ${enDia}`,
-    tipo,
     cupoParejas: 16,
     inscripcionCierraEn: aLas(5, 12),
     jornadas: [{ inicio: aLas(enDia, 9), fin: aLas(enDia, 18) }],
@@ -102,6 +102,10 @@ async function torneo(tipo: 'MASCULINO' | 'FEMENINO', abrir = true): Promise<str
   if (abrir) await pedir('POST', `/torneos/${id}/abrir-inscripcion`, token, {});
   return id;
 }
+
+// Los puntos se guardan al finalizar: el ranking toma la fecha del torneo.
+const finalizar = (id: string, finalizadoEn: Date) =>
+  prisma.torneo.update({ where: { id }, data: { estado: 'FINALIZADO', finalizadoEn } });
 
 const codigoDe = async (id: string): Promise<string> =>
   (await prisma.torneo.findUniqueOrThrow({ where: { id } })).codigoPublico!;
@@ -130,6 +134,7 @@ beforeAll(async () => {
     (
       await pedir('POST', '/circuitos', token, {
         nombre: 'Liga',
+        tipo: 'MASCULINO',
         tipoCategoria: 'PURA',
         valorCategoria: 7,
       })
@@ -137,6 +142,16 @@ beforeAll(async () => {
   );
   circuitoId = c.id;
   slug = c.slug;
+  otroCircuitoId = circuitoSchema.parse(
+    (
+      await pedir('POST', '/circuitos', token, {
+        nombre: 'Liga Femenina',
+        tipo: 'FEMENINO',
+        tipoCategoria: 'PURA',
+        valorCategoria: 7,
+      })
+    ).cuerpo,
+  ).id;
   complejoId = complejoSchema.parse(
     (await pedir('POST', '/complejos', token, { nombre: 'Club', direccion: 'Calle 123' })).cuerpo,
   ).id;
@@ -154,25 +169,23 @@ afterAll(async () => {
 });
 
 describe('GET /publico/circuitos/{slug}', () => {
-  it('404 si no existe, y 400 en el ranking si falta el tipo', async () => {
+  it('404 si no existe, y 400 en el ranking con un año inválido', async () => {
     const r = await pedir('GET', '/publico/circuitos/no-existe');
     expect(error(r)).toEqual([404, 'NO_ENCONTRADO']);
-    expect(
-      error(await pedir('GET', '/publico/circuitos/no-existe/ranking?tipo=MASCULINO')),
-    ).toEqual([404, 'NO_ENCONTRADO']);
-    expect(error(await pedir('GET', `/publico/circuitos/${slug}/ranking`))).toEqual([
+    expect(error(await pedir('GET', '/publico/circuitos/no-existe/ranking'))).toEqual([
+      404,
+      'NO_ENCONTRADO',
+    ]);
+    expect(error(await pedir('GET', `/publico/circuitos/${slug}/ranking?anio=abc`))).toEqual([
       400,
       'VALIDACION',
     ]);
-    expect(
-      error(await pedir('GET', `/publico/circuitos/${slug}/ranking?tipo=MASCULINO&anio=abc`)),
-    ).toEqual([400, 'VALIDACION']);
   });
 
   it('lista los torneos sin los borradores, con su código, y los años con ranking', async () => {
-    const borrador = await torneo('MASCULINO', false);
-    const abierto = await torneo('MASCULINO');
-    const puntuado = await torneo('FEMENINO');
+    const borrador = await torneo(false);
+    const abierto = await torneo();
+    const puntuado = await torneo();
     const j = await jugador('Alfa');
     await prisma.puntaje.createMany({
       data: [
@@ -185,7 +198,12 @@ describe('GET /publico/circuitos/{slug}', () => {
     expect(r.status).toBe(200);
     expect(r.cache).toBe(CACHE);
     const c = circuitoPublicoSchema.parse(r.cuerpo);
-    expect(c).toMatchObject({ nombre: 'Liga', tipoCategoria: 'PURA', valorCategoria: 7 });
+    expect(c).toMatchObject({
+      nombre: 'Liga',
+      tipo: 'MASCULINO',
+      tipoCategoria: 'PURA',
+      valorCategoria: 7,
+    });
     expect(c.aniosRanking).toEqual([anioActual + 2, anioActual + 1]);
     expect(c.torneos.map((t) => t.codigo)).toEqual([
       await codigoDe(puntuado),
@@ -208,10 +226,10 @@ describe('GET /publico/circuitos/{slug}', () => {
 });
 
 describe('GET /publico/circuitos/{slug}/ranking', () => {
-  it('empates con el mismo puesto, filtro por tipo y por año, sin datos de contacto', async () => {
-    const t = await torneo('MASCULINO');
-    const femenino = await torneo('FEMENINO');
-    const proximo = await torneo('MASCULINO');
+  it('empates con el mismo puesto, solo este circuito, filtro por año, sin datos de contacto', async () => {
+    const t = await torneo();
+    const deOtroCircuito = await torneo(true, otroCircuitoId);
+    const proximo = await torneo();
     const campeon = await jugador('Campeón', 'Carlos');
     const zeta = await jugador('Zeta', 'Ana');
     const alfa = await jugador('Alfa', 'Beto');
@@ -224,7 +242,7 @@ describe('GET /publico/circuitos/{slug}/ranking', () => {
         { torneoId: t, jugadorId: alfa, anio: anioActual, instancia: 'FINALISTA', puntos: 600 },
         { torneoId: t, jugadorId: ultimo, anio: anioActual, instancia: 'ZONA', puntos: 100 },
         {
-          torneoId: femenino,
+          torneoId: deOtroCircuito,
           jugadorId: ultimo,
           anio: anioActual,
           instancia: 'CAMPEON',
@@ -239,48 +257,103 @@ describe('GET /publico/circuitos/{slug}/ranking', () => {
         },
       ],
     });
-    const ranking = async (consulta: string) => {
-      const r = await pedir('GET', `/publico/circuitos/${slug}/ranking?${consulta}`);
+    await finalizar(t, new Date());
+    await finalizar(deOtroCircuito, new Date());
+    const ranking = async (consulta = '') => {
+      const r = await pedir('GET', `/publico/circuitos/${slug}/ranking${consulta}`);
       expect(r.status).toBe(200);
       expect(r.cache).toBe(CACHE);
       contacto.forEach((x) => expect(r.texto).not.toContain(x));
-      return z.array(filaRankingSchema).parse(r.cuerpo);
+      return rankingSchema.parse(r.cuerpo);
     };
 
     // Sin anio vale el año en curso; los empatados comparten puesto y se ordenan por apellido.
-    const masculino = await ranking('tipo=MASCULINO');
-    expect(masculino.map((f) => [f.puesto, f.apellido, f.puntos, f.titulos, f.finales])).toEqual([
-      [1, 'Campeón', 1000, 1, 1],
-      [2, 'Alfa', 600, 0, 1],
-      [2, 'Zeta', 600, 0, 1],
-      [4, 'Ultimo', 100, 0, 0],
-    ]);
-    expect(masculino[1].nombre).toBe('Beto');
-    expect(Object.keys(masculino[0]).sort()).toEqual([
+    const actual = await ranking();
+    expect(actual.anio).toBe(anioActual);
+    expect(actual.anios).toEqual([anioActual + 2, anioActual + 1, anioActual]);
+    expect(actual.filas.map((f) => [f.puesto, f.apellido, f.puntos, f.titulos, f.finales])).toEqual(
+      [
+        [1, 'Campeón', 1000, 1, 1],
+        [2, 'Alfa', 600, 0, 1],
+        [2, 'Zeta', 600, 0, 1],
+        [4, 'Ultimo', 100, 0, 0],
+      ],
+    );
+    expect(actual.filas[1]).toMatchObject({ nombre: 'Beto', jugadorId: alfa, cambio: null });
+    expect(Object.keys(actual.filas[0]).sort()).toEqual([
       'apellido',
+      'cambio',
       'finales',
+      'jugadorId',
       'nombre',
       'puesto',
       'puntos',
       'titulos',
     ]);
 
-    // RN-14: cada tipo tiene su ranking.
-    expect((await ranking('tipo=FEMENINO')).map((f) => f.apellido)).toEqual(['Ultimo']);
-    expect(await ranking('tipo=MIXTO')).toEqual([]);
+    // Año pedido: el actual da lo mismo que el default; el siguiente, solo sus puntos (Alfa los
+    // sumó en el primer describe).
+    expect(await ranking(`?anio=${anioActual}`)).toEqual(actual);
+    expect((await ranking(`?anio=${anioActual + 1}`)).filas.map((f) => f.apellido)).toEqual([
+      'Alfa',
+      'Futuro',
+    ]);
+    expect((await ranking(`?anio=${anioActual + 5}`)).filas).toEqual([]);
+  });
 
-    // Año pedido: el actual da lo mismo que el default; el siguiente, solo sus puntos.
-    expect(await ranking(`tipo=MASCULINO&anio=${anioActual}`)).toEqual(masculino);
-    expect((await ranking(`tipo=MASCULINO&anio=${anioActual + 1}`)).map((f) => f.apellido)).toEqual(
-      ['Futuro'],
-    );
-    expect(await ranking(`tipo=MASCULINO&anio=${anioActual + 5}`)).toEqual([]);
+  it('los torneos de un jugador en el circuito, sin los de otro circuito', async () => {
+    const t = await torneo();
+    const deOtroCircuito = await torneo(true, otroCircuitoId);
+    const j = await jugador('Detalle');
+    await prisma.puntaje.createMany({
+      data: [
+        { torneoId: t, jugadorId: j, anio: anioActual, instancia: 'SEMIFINAL', puntos: 600 },
+        {
+          torneoId: deOtroCircuito,
+          jugadorId: j,
+          anio: anioActual,
+          instancia: 'ZONA',
+          puntos: 100,
+        },
+      ],
+    });
+    const finalizadoEn = new Date('2026-03-10T21:30:00Z');
+    await finalizar(t, finalizadoEn);
+    await finalizar(deOtroCircuito, finalizadoEn);
+
+    const r = await pedir('GET', `/publico/circuitos/${slug}/ranking/${j}?anio=${anioActual}`);
+    expect(r.status).toBe(200);
+    expect(r.cache).toBe(CACHE);
+    contacto.forEach((x) => expect(r.texto).not.toContain(x));
+    expect(torneosDelJugadorSchema.parse(r.cuerpo)).toEqual({
+      anio: anioActual,
+      nombre: 'Juan',
+      apellido: 'Detalle',
+      puntos: 600,
+      torneos: [
+        {
+          nombre: (await prisma.torneo.findUniqueOrThrow({ where: { id: t } })).nombre,
+          codigo: await codigoDe(t),
+          finalizadoEn: aIsoArgentina(finalizadoEn),
+          instancia: 'SEMIFINAL',
+          puntos: 600,
+        },
+      ],
+    });
+
+    // Sin puntos ese año, o con un id imposible: 404.
+    for (const ruta of [`${j}?anio=${anioActual + 3}`, 'no-es-un-id']) {
+      expect(error(await pedir('GET', `/publico/circuitos/${slug}/ranking/${ruta}`))).toEqual([
+        404,
+        'NO_ENCONTRADO',
+      ]);
+    }
   });
 });
 
 describe('GET /publico/torneos/{codigo}', () => {
   it('sin fixture hasta que el torneo está en juego, y con él después; sin DNI ni teléfono', async () => {
-    const id = await torneo('MASCULINO');
+    const id = await torneo();
     const codigo = await codigoDe(id);
     const antes = await pedir('GET', `/publico/torneos/${codigo}`);
     expect(antes.cache).toBe(CACHE);
@@ -319,7 +392,7 @@ describe('GET /publico/torneos/{codigo}', () => {
   });
 
   it('un borrador o un código inventado dan 404', async () => {
-    const borrador = await codigoDe(await torneo('MASCULINO', false));
+    const borrador = await codigoDe(await torneo(false));
     expect(error(await pedir('GET', `/publico/torneos/${borrador}`))).toEqual([
       404,
       'NO_ENCONTRADO',
@@ -333,7 +406,7 @@ describe('GET /publico/torneos/{codigo}', () => {
       `/publico/torneos/${'a'.repeat(21)}`,
       '/publico/circuitos/Mal%20Slug',
       `/publico/circuitos/${'a'.repeat(121)}`,
-      `/publico/circuitos/${'a'.repeat(121)}/ranking?tipo=MASCULINO`,
+      `/publico/circuitos/${'a'.repeat(121)}/ranking`,
     ]) {
       expect(error(await pedir('GET', ruta))).toEqual([404, 'NO_ENCONTRADO']);
     }

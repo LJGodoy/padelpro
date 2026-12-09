@@ -5,6 +5,7 @@ import {
   BANNER_ANCHO_MAXIMO,
   type AbrirInscripcion,
   type Aviso,
+  type Circuito,
   type EstadoTorneo,
   type Torneo,
   type TorneoEdicion,
@@ -86,14 +87,14 @@ export class TorneosService {
   }
 
   async crear(duenoId: string, datos: TorneoEntrada, ahora = new Date()): Promise<Torneo> {
-    await this.controlarCircuito(duenoId, datos.circuitoId);
+    const circuito = await this.controlarCircuito(duenoId, datos.circuitoId);
     const canchaIds = await this.canchasValidas(duenoId, datos.complejoId, datos.canchaIds);
     const id = await this.repo.crear(
       {
         circuitoId: datos.circuitoId,
         complejoId: datos.complejoId,
         nombre: datos.nombre,
-        tipo: datos.tipo,
+        tipo: circuito.tipo,
         cupoParejas: datos.cupoParejas,
         inscripcionCierraEn: fechaFutura(new Date(datos.inscripcionCierraEn), ahora),
       },
@@ -110,7 +111,9 @@ export class TorneosService {
     ahora = new Date(),
   ): Promise<Torneo> {
     const { fila } = await this.cargar(duenoId, id);
-    if (datos.circuitoId) await this.controlarCircuito(duenoId, datos.circuitoId);
+    const circuito = datos.circuitoId
+      ? await this.controlarCircuito(duenoId, datos.circuitoId)
+      : undefined;
     // Con otra sede y sin canchas en el pedido, el torneo pasa a usar todas las de la sede nueva.
     const otraSede = datos.complejoId !== undefined && datos.complejoId !== fila.complejoId;
     const canchaIds =
@@ -145,7 +148,8 @@ export class TorneosService {
           circuitoId: datos.circuitoId,
           complejoId: datos.complejoId,
           nombre: datos.nombre,
-          tipo: datos.tipo,
+          // El torneo toma el tipo de su circuito: al cambiar de circuito, el del nuevo (si no, falla la FK).
+          tipo: circuito?.tipo,
           cupoParejas: datos.cupoParejas,
           inscripcionCierraEn: cierre,
         },
@@ -369,8 +373,10 @@ export class TorneosService {
     return { fila, otros };
   }
 
-  private async controlarCircuito(duenoId: string, circuitoId: string): Promise<void> {
-    if (!(await this.circuitoIds(duenoId)).includes(circuitoId)) throw noEncontrado('ese circuito');
+  private async controlarCircuito(duenoId: string, circuitoId: string): Promise<Circuito> {
+    const circuito = (await this.circuitos.listar(duenoId)).find((c) => c.id === circuitoId);
+    if (!circuito) throw noEncontrado('ese circuito');
+    return circuito;
   }
 
   // RF-07: canchas propias, de uno o más complejos, con al menos una de la sede principal.

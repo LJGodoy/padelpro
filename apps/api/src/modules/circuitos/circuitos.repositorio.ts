@@ -2,7 +2,14 @@ import { Injectable } from '@nestjs/common';
 import type { Circuito, CircuitoEntrada } from '@padelpro/shared';
 import { PrismaService } from '../../common/prisma.service';
 
-const campos = { id: true, nombre: true, slug: true, tipoCategoria: true, valorCategoria: true };
+const campos = {
+  id: true,
+  nombre: true,
+  slug: true,
+  tipo: true,
+  tipoCategoria: true,
+  valorCategoria: true,
+};
 
 @Injectable()
 export class CircuitosRepositorio {
