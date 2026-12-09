@@ -23,7 +23,7 @@ const ANTES_DE_EMPEZAR: readonly EstadoTorneo[] = [
   'INSCRIPCION_CERRADA',
 ];
 export const editable = (estado: EstadoTorneo) => ANTES_DE_EMPEZAR.includes(estado);
-export const tipoYCircuitoEditables = (estado: EstadoTorneo) => estado === 'BORRADOR';
+export const circuitoEditable = (estado: EstadoTorneo) => estado === 'BORRADOR';
 export const cierreEditable = (estado: EstadoTorneo) =>
   estado === 'BORRADOR' || estado === 'INSCRIPCION_ABIERTA';
 

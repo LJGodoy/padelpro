@@ -7,6 +7,7 @@ import { Complejos } from './features/circuitos/Complejos';
 import { Panel } from './features/circuitos/Panel';
 import { Inicio } from './features/cuentas/Inicio';
 import { Ingresar } from './features/cuentas/Ingresar';
+import { PantallaRanking } from './features/ranking/PantallaRanking';
 import { Registro } from './features/cuentas/Registro';
 import { ConSesion, RutaPrivada } from './features/cuentas/Sesion';
 import { Fixture } from './features/fixture/Fixture';
@@ -37,6 +38,7 @@ export function App() {
           <Route path="/registro" element={<Registro />} />
           <Route element={<RutaPrivada />}>
             <Route path="/panel" element={<Panel />} />
+            <Route path="/ranking" element={<PantallaRanking />} />
             <Route path="/jugadores" element={<Jugadores />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/agenda" element={<Agenda />} />

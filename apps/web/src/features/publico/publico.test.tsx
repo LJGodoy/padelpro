@@ -443,63 +443,70 @@ it('una llave de 32 parejas muestra los 31 partidos agrupados por ronda', async 
 
 const circuito = {
   nombre: 'Apertura',
+  tipo: 'FEMENINO',
   tipoCategoria: 'PURA',
   valorCategoria: 7,
   aniosRanking: [2026, 2027],
   torneos: [
-    { codigo: 'ABC', nombre: 'Copa Verano', tipo: 'MASCULINO', estado: 'EN_JUEGO' },
+    { codigo: 'ABC', nombre: 'Copa Verano', tipo: 'FEMENINO', estado: 'EN_JUEGO' },
     { codigo: 'DEF', nombre: 'Copa Otoño', tipo: 'FEMENINO', estado: 'FINALIZADO' },
   ],
 };
-const fila = (puesto: number, apellido: string) => ({
+const fila = (puesto: number, apellido: string, cambio: unknown = null) => ({
+  jugadorId: `6f1c1b0e-0000-4000-8000-${String(puesto * 100 + apellido.length).padStart(12, '0')}`,
   puesto,
   nombre: 'Ana',
   apellido,
   puntos: 100 - puesto,
   titulos: 1,
   finales: 2,
+  cambio,
+});
+const ranking = (anio: number, filas: ReturnType<typeof fila>[]) => ({
+  anio,
+  anios: [2027, 2026],
+  filas,
 });
 
-it('el circuito muestra torneos con link y el ranking del tipo del último finalizado y el último año', async () => {
+it('el circuito muestra torneos con link, el tipo en el encabezado y el ranking del año en curso', async () => {
+  const perez = fila(1, 'Pérez');
   const simulado = api({
     'GET /publico/circuitos/apertura': () => json(200, circuito),
-    'GET /publico/circuitos/apertura/ranking?tipo=FEMENINO&anio=2027': () =>
-      json(200, [fila(1, 'Pérez'), fila(1, 'Gómez'), fila(3, 'López')]),
+    'GET /publico/circuitos/apertura/ranking': () =>
+      json(200, ranking(2027, [perez, fila(1, 'Gómez'), fila(3, 'López'), fila(4, 'Sosa')])),
   });
   abrir('/c/apertura');
   expect(await screen.findByRole('heading', { name: 'Apertura' })).toBeInTheDocument();
-  expect(screen.getByText('Pura 7ma')).toBeInTheDocument();
+  expect(screen.getByText('Femenino · Pura 7ma')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Copa Verano/ })).toHaveAttribute('href', '/t/ABC');
   const otono = within(screen.getByRole('link', { name: /Copa Otoño/ }));
-  expect(otono.getByText('Femenino')).toBeInTheDocument();
   expect(otono.getByText('Finalizado')).toBeInTheDocument();
-  // Los tres primeros van en el podio (los empatados comparten el puesto 1).
-  expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
-  expect(screen.getByText('Ana Gómez')).toBeInTheDocument();
-  expect(screen.getByText('Ana López')).toBeInTheDocument();
-  const podio = screen.getByText('Ana Pérez').closest('ol')!;
+  // Ya no hay selector de tipo: el circuito es de un solo tipo.
+  expect(screen.queryByLabelText('Tipo')).not.toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /Ana Pérez/ })).toBeInTheDocument();
+  // Los tres primeros van en el podio (los empatados comparten el puesto 1); el resto, en la tabla.
+  const podio = screen.getByRole('list', { name: 'Podio Apertura 2027' });
   const puestos = within(podio)
     .getAllByRole('listitem')
     .map((li) => li.firstChild?.textContent);
   expect(puestos).toEqual(['1', '1', '3']);
+  expect(within(screen.getByRole('table')).getByText('Ana Sosa')).toBeInTheDocument();
   expect(simulado).toHaveBeenCalledTimes(2);
 });
 
-it('cambiar el tipo o el año vuelve a pedir el ranking con ese filtro', async () => {
+it('cambiar el año vuelve a pedir el ranking con ese año', async () => {
   const simulado = api({
     'GET /publico/circuitos/apertura': () => json(200, circuito),
-    'GET /publico/circuitos/apertura/ranking?tipo=FEMENINO&anio=2027': () => json(200, []),
-    'GET /publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2027': () => json(200, []),
-    'GET /publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2026': () =>
-      json(200, [fila(1, 'Sosa')]),
+    'GET /publico/circuitos/apertura/ranking': () => json(200, ranking(2027, [])),
+    'GET /publico/circuitos/apertura/ranking?anio=2026': () =>
+      json(200, ranking(2026, [fila(1, 'Sosa')])),
   });
   abrir('/c/apertura');
   expect(await screen.findByText('Todavía no hay puntos en este ranking.')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'MIXTO' } });
   fireEvent.change(screen.getByLabelText('Año'), { target: { value: '2026' } });
-  expect(await screen.findByText('Ana Sosa')).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /Ana Sosa/ })).toBeInTheDocument();
   const pedidos = simulado.mock.calls.map(([url]) => url.replace('/api/v1', ''));
-  expect(pedidos).toContain('/publico/circuitos/apertura/ranking?tipo=MIXTO&anio=2026');
+  expect(pedidos).toContain('/publico/circuitos/apertura/ranking?anio=2026');
 });
 
 it('un circuito que no existe lo dice claro', async () => {

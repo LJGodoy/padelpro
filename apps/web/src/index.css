@@ -22,6 +22,7 @@
   --color-hondo: #0d2560;
   --color-pelota: #dcf04a;
   --color-rojo: #b5311a;
+  --color-rojo-claro: #ff9b87; /* el rojo sobre tinta: cumple AA (7:1) donde el rojo común no llega */
 
   --text-comun: 0.9375rem;
   --text-comun--line-height: 1.45;

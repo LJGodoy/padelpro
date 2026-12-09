@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ReactNode, SelectHTMLAttributes } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
-import { tiposTorneo, torneoEntradaSchema, z } from '@padelpro/shared';
-import type { Circuito, Complejo, Torneo, TipoTorneo, TorneoEntrada } from '@padelpro/shared';
+import { torneoEntradaSchema, z } from '@padelpro/shared';
+import type { Circuito, Complejo, Torneo, TorneoEntrada } from '@padelpro/shared';
 import { Boton } from '../../components/Boton';
 import { Campo, claseCampo } from '../../components/Campo';
 import { Carga } from '../../components/Carga';
@@ -17,14 +17,13 @@ import {
   deCampoFecha,
   nombreEstado,
   nombreTipo,
-  tipoYCircuitoEditables,
+  circuitoEditable,
 } from './etiquetas';
 
 type Valores = {
   circuitoId: string;
   complejoId: string;
   nombre: string;
-  tipo: TipoTorneo | '';
   cupoParejas: string;
   inscripcionCierraEn: string;
   canchaIds: string[];
@@ -35,7 +34,6 @@ const CAMPOS = [
   'circuitoId',
   'complejoId',
   'nombre',
-  'tipo',
   'cupoParejas',
   'inscripcionCierraEn',
   'canchaIds',
@@ -116,9 +114,8 @@ export function FormTorneo({
   // Lo que el estado no deja cambiar se manda como está: así se envía el formulario entero (PATCH acepta repetidos).
   const fijos = torneo
     ? {
-        ...(!tipoYCircuitoEditables(estado) && {
+        ...(!circuitoEditable(estado) && {
           circuitoId: torneo.circuitoId,
-          tipo: torneo.tipo,
         }),
         ...(!cierreEditable(estado) && { inscripcionCierraEn: torneo.inscripcionCierraEn }),
       }
@@ -129,7 +126,6 @@ export function FormTorneo({
       circuitoId: v.circuitoId || undefined,
       complejoId: v.complejoId || undefined,
       nombre: v.nombre,
-      tipo: v.tipo || undefined,
       cupoParejas: v.cupoParejas,
       inscripcionCierraEn: deCampoFecha(v.inscripcionCierraEn),
       jornadas: v.jornadas.map((j) => ({
@@ -148,7 +144,6 @@ export function FormTorneo({
           circuitoId: torneo.circuitoId,
           complejoId: torneo.complejoId,
           nombre: torneo.nombre,
-          tipo: torneo.tipo,
           cupoParejas: String(torneo.cupoParejas),
           inscripcionCierraEn: aCampoFecha(torneo.inscripcionCierraEn),
           canchaIds: torneo.canchaIds,
@@ -161,7 +156,6 @@ export function FormTorneo({
           circuitoId: circuitoInicial ?? (circuitos.length === 1 ? circuitos[0]!.id : ''),
           complejoId: sedeUnica?.id ?? '',
           nombre: '',
-          tipo: '',
           cupoParejas: '',
           inscripcionCierraEn: '',
           // RF-07: con la sede elegida, todas sus canchas arrancan marcadas.
@@ -174,10 +168,11 @@ export function FormTorneo({
   const jornadas = useFieldArray({ control: form.control, name: 'jornadas' });
   const canchaIds = watch('canchaIds');
   const complejoId = watch('complejoId');
+  const circuitoElegido = circuitos.find((c) => c.id === watch('circuitoId'));
 
-  const bloqueaTipoCircuito = !tipoYCircuitoEditables(estado);
+  const bloqueaCircuito = !circuitoEditable(estado);
   const bloqueaCierre = !cierreEditable(estado);
-  const motivoCircuitoTipo = `No se cambia con el torneo en estado "${nombreEstado[estado]}": solo en borrador.`;
+  const motivoCircuito = `No se cambia con el torneo en estado "${nombreEstado[estado]}": solo en borrador.`;
 
   const cambiarSede = (nueva: string) => {
     const deSede = (id: string) =>
@@ -233,8 +228,8 @@ export function FormTorneo({
         <Seleccion
           etiqueta="Circuito"
           error={errors.circuitoId?.message}
-          ayuda={bloqueaTipoCircuito ? motivoCircuitoTipo : undefined}
-          disabled={bloqueaTipoCircuito}
+          ayuda={bloqueaCircuito ? motivoCircuito : undefined}
+          disabled={bloqueaCircuito}
           {...register('circuitoId')}
         >
           <option value="">Elegí un circuito</option>
@@ -249,20 +244,14 @@ export function FormTorneo({
           error={errors.nombre?.message}
           {...register('nombre')}
         />
-        <Seleccion
-          etiqueta="Tipo de torneo"
-          error={errors.tipo?.message}
-          ayuda={bloqueaTipoCircuito ? motivoCircuitoTipo : undefined}
-          disabled={bloqueaTipoCircuito}
-          {...register('tipo')}
-        >
-          <option value="">Elegí un tipo</option>
-          {tiposTorneo.map((t) => (
-            <option key={t} value={t}>
-              {nombreTipo[t]}
-            </option>
-          ))}
-        </Seleccion>
+        {circuitoElegido && (
+          <p>
+            <span className="text-aclaracion font-semibold">Tipo de torneo</span>
+            <br />
+            {nombreTipo[circuitoElegido.tipo]}{' '}
+            <span className="text-aclaracion text-tinta-2">(lo fija el circuito)</span>
+          </p>
+        )}
       </Seccion>
 
       <Seccion titulo="Inscripción">

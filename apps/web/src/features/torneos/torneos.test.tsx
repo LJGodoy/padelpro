@@ -27,6 +27,7 @@ const circuito = {
   id: id(10),
   nombre: 'Apertura',
   slug: 'apertura',
+  tipo: 'MASCULINO',
   tipoCategoria: 'PURA',
   valorCategoria: 6,
 };
@@ -152,7 +153,9 @@ it('crear: valida la jornada y las canchas, y manda las fechas con zona -03:00',
   await screen.findByRole('form', { name: 'Nuevo torneo' });
 
   escribir('Nombre del torneo', 'Copa Verano');
-  escribir('Tipo de torneo', 'MASCULINO');
+  // El tipo lo hereda del circuito: se muestra, no se elige.
+  expect(screen.queryByLabelText('Tipo de torneo')).not.toBeInTheDocument();
+  expect(screen.getByText('Masculino')).toBeInTheDocument();
   escribir(/Cupo de parejas/, '8');
   escribir('Cierre de la inscripción', '2099-01-05T18:00');
   escribir('Sede principal', norte.id);
@@ -194,7 +197,6 @@ it('crear: valida la jornada y las canchas, y manda las fechas con zona -03:00',
     circuitoId: circuito.id,
     complejoId: norte.id,
     nombre: 'Copa Verano',
-    tipo: 'MASCULINO',
     cupoParejas: 8,
     inscripcionCierraEn: '2099-01-05T18:00:00-03:00',
     jornadas: [{ inicio: '2099-01-10T19:00:00-03:00', fin: '2099-01-10T21:00:00-03:00' }],
@@ -223,21 +225,19 @@ it('editar en borrador: todo se puede cambiar y se manda el formulario entero', 
   });
   abrir(`/torneos/${torneo.id}`);
   tocar(await screen.findByRole('button', { name: 'Editar torneo' }));
-  expect(await screen.findByLabelText('Tipo de torneo')).toBeEnabled();
-  expect(screen.getByLabelText('Circuito')).toBeEnabled();
+  expect(await screen.findByLabelText('Circuito')).toBeEnabled();
   expect(screen.getByLabelText('Cierre de la inscripción')).toBeEnabled();
   escribir('Nombre del torneo', 'Copa Nueva');
   tocar('Guardar cambios');
   expect(await screen.findByRole('heading', { name: 'Copa Nueva' })).toBeInTheDocument();
   expect(jsonDe(api, `PATCH /torneos/${torneo.id}`)).toMatchObject({
     nombre: 'Copa Nueva',
-    tipo: 'MASCULINO',
     cupoParejas: 8,
     inscripcionCierraEn: '2099-01-05T18:00:00-03:00',
   });
 });
 
-it('editar con la inscripción cerrada: circuito, tipo y fecha de cierre quedan bloqueados y explicados', async () => {
+it('editar con la inscripción cerrada: circuito y fecha de cierre quedan bloqueados y explicados', async () => {
   const cerrado = {
     ...torneo,
     estado: 'INSCRIPCION_CERRADA',
@@ -255,9 +255,8 @@ it('editar con la inscripción cerrada: circuito, tipo y fecha de cierre quedan 
   tocar(await screen.findByRole('button', { name: 'Editar torneo' }));
   await screen.findByRole('form', { name: 'Editar torneo' });
   expect(screen.getByLabelText('Circuito')).toBeDisabled();
-  expect(screen.getByLabelText('Tipo de torneo')).toBeDisabled();
   expect(screen.getByLabelText('Cierre de la inscripción')).toBeDisabled();
-  expect(screen.getAllByText(/solo en borrador/)).toHaveLength(2);
+  expect(screen.getAllByText(/solo en borrador/)).toHaveLength(1);
   expect(screen.getByText(/reabrí la inscripción/)).toBeInTheDocument();
   expect(screen.getByText(/3 parejas confirmadas/)).toBeInTheDocument();
   expect(screen.getByLabelText('Nombre del torneo')).toBeEnabled();
@@ -268,7 +267,6 @@ it('editar con la inscripción cerrada: circuito, tipo y fecha de cierre quedan 
   // Lo bloqueado viaja con su valor de siempre: la API no lo toma como un cambio.
   expect(jsonDe(api, `PATCH /torneos/${torneo.id}`)).toMatchObject({
     cupoParejas: 12,
-    tipo: 'MASCULINO',
     circuitoId: circuito.id,
     inscripcionCierraEn: '2020-01-05T18:00:00-03:00',
   });
