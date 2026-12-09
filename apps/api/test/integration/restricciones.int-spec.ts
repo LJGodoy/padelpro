@@ -54,6 +54,7 @@ async function crearBase(tipo: 'MIXTO' | 'MASCULINO' = 'MIXTO'): Promise<Base> {
       duenoId: dueno.id,
       nombre: `Circuito ${n}`,
       slug: `circuito-${n}`,
+      tipo,
       tipoCategoria: 'PURA',
       valorCategoria: 5,
     },
@@ -77,12 +78,14 @@ async function crearTorneo(
 ): Promise<{ id: string }> {
   const n = siguiente();
   const finalizado = extra.estado === 'FINALIZADO';
+  // Sin tipo, el del circuito: la clave foránea (circuito_id, tipo) no deja otro.
+  const { tipo } = await prisma.circuito.findUniqueOrThrow({ where: { id: circuitoId } });
   return prisma.torneo.create({
     data: {
       circuitoId,
       complejoId,
       nombre: `Torneo ${n}`,
-      tipo: extra.tipo ?? 'MIXTO',
+      tipo: extra.tipo ?? tipo,
       estado: extra.estado ?? 'BORRADOR',
       cupoParejas: extra.cupoParejas ?? 16,
       inscripcionCierraEn: new Date('2026-03-01T12:00:00Z'),
@@ -249,6 +252,7 @@ describe('Restricciones de la base de datos (modelo de datos, seccion 5)', () =>
             duenoId,
             nombre: 'Circuito',
             slug: `slug-${siguiente()}`,
+            tipo: 'MIXTO',
             tipoCategoria,
             valorCategoria,
           },
@@ -498,6 +502,14 @@ describe('Restricciones de la base de datos (modelo de datos, seccion 5)', () =>
   });
 
   describe('otras restricciones del script', () => {
+    it('un torneo solo puede ser del tipo de su circuito', async () => {
+      const { circuitoId, complejoId } = await crearBase('MASCULINO');
+      await rechaza(crearTorneo(circuitoId, complejoId, { tipo: 'MIXTO' }), /foreign key/i);
+      await expect(
+        crearTorneo(circuitoId, complejoId, { tipo: 'MASCULINO' }),
+      ).resolves.toBeDefined();
+    });
+
     it('un torneo con la inscripcion abierta necesita su codigo publico', async () => {
       const { circuitoId, complejoId } = await crearBase();
       await rechaza(

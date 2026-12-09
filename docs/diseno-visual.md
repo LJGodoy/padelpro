@@ -21,7 +21,8 @@ Los colores y las letras viven en `apps/web/src/index.css`; los componentes base
 | \#1D47B3 | Azul cancha (`azul`) | Lo que está en juego, parejas que clasifican, categoría del circuito |
 | \#0D2560 | Azul hondo (`hondo`) | Encabezados de las páginas públicas (portada, circuito, jugador) |
 | \#DCF04A | Pelota (`pelota`) | Botón principal, pelota del ganador, dato a destacar sobre fondo oscuro |
-| \#B5311A | Rojo (`rojo`) | Solo errores y acciones que borran datos |
+| \#B5311A | Rojo (`rojo`) | Errores, acciones que borran datos y jugadores ascendidos o descendidos en el ranking |
+| \#FF9B87 | Rojo claro (`rojo-claro`) | El mismo aviso de ascenso o descenso sobre fondo de tinta (podio del ranking) |
 
 > * El amarillo pelota lleva siempre texto o borde de tinta encima, o va sobre tinta o azul hondo. Nunca es color de texto sobre papel.
 > * Un estado nunca se indica solo con el color: siempre lleva texto y una marca (punto, cuadrado, línea punteada).
@@ -43,7 +44,7 @@ Dos familias gratuitas (SIL OFL), servidas desde el propio sistema:
 
 ## **3\. Estructura de las pantallas**
 
-> * **Con cuenta:** en el celular, barra superior con la marca y "Salir", y barra de pestañas abajo (Circuitos, Agenda, Complejos, Jugadores; Cuentas para el administrador). En la computadora, riel oscuro de tinta a la izquierda con el mismo menú. Lo resuelve `Marco`.
+> * **Con cuenta:** en el celular, barra superior con la marca y "Salir", y barra de pestañas abajo (Circuitos, Ranking, Agenda, Complejos, Jugadores; Cuentas para el administrador). En la computadora, riel oscuro de tinta a la izquierda con el mismo menú. Lo resuelve `Marco`.
 > * Cada pantalla usa `Pantalla`: franja clara con la miga (de dónde viene: "Copa Ribera 4ta / Torneos"), el título y, a la derecha, la acción principal. No se usan enlaces "Volver a…" sueltos.
 > * Dentro de un torneo, pestañas debajo del título: Resumen, Inscriptos, Fixture.
 > * Formularios con ancho angosto (`max-w-xl`); listas, tablas y fixture con ancho amplio (`max-w-6xl`) y en columnas cuando hay lugar.

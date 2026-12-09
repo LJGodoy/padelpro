@@ -152,6 +152,8 @@ model Circuito {
   duenoId        String        @map("dueno_id") @db.Uuid
   nombre         String        @db.VarChar(100)
   slug           String        @unique @db.VarChar(120)
+  // Lo heredan sus torneos: la FK fk_torneos_circuito_tipo (circuito_id, tipo) solo está en el SQL.
+  tipo           TipoTorneo
   tipoCategoria  TipoCategoria @map("tipo_categoria")
   valorCategoria Int           @map("valor_categoria") @db.SmallInt
   creadoEn       DateTime      @default(now()) @map("creado_en") @db.Timestamptz(6)
@@ -159,6 +161,7 @@ model Circuito {
   dueno   Usuario  @relation(fields: [duenoId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   torneos Torneo[]
 
+  @@unique([id, tipo], map: "ux_circuitos_id_tipo")
   @@index([duenoId], map: "ix_circuitos_dueno")
   @@map("circuitos")
 }

@@ -104,7 +104,6 @@ async function torneo(
     circuitoId,
     complejoId,
     nombre: `Torneo del día ${enDia}`,
-    tipo: 'MASCULINO',
     cupoParejas: 16,
     inscripcionCierraEn: enDias(10),
     jornadas: [{ inicio: enDias(enDia, 12), fin: enDias(enDia, 21) }],
@@ -145,6 +144,7 @@ beforeAll(async () => {
     (
       await pedir('POST', '/circuitos', ana.token, {
         nombre: 'Liga',
+        tipo: 'MASCULINO',
         tipoCategoria: 'PURA',
         valorCategoria: 7,
       })

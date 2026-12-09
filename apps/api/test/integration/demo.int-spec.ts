@@ -6,6 +6,7 @@ import {
   cuentaDuenoSchema,
   fixtureSchema,
   paginaDe,
+  rankingSchema,
   respuestaErrorSchema,
   sesionSchema,
   torneoPublicoSchema,
@@ -104,6 +105,14 @@ describe('POST /demo', () => {
       expect(estados.filter((x) => x === e)).toHaveLength(3);
     }
 
+    // Cada circuito tiene un tipo y sus 3 torneos lo heredan.
+    for (const c of circuitos) {
+      expect(torneos.filter((t) => t.circuitoId === c.id).map((t) => t.tipo)).toEqual(
+        Array(3).fill(c.tipo),
+      );
+    }
+    expect(await prisma.cambioCategoria.count({ where: { cambiadaPor: usuarioId } })).toBe(3);
+
     const finalizado = torneos.find((t) => t.estado === 'FINALIZADO')!;
     const f = fixtureSchema.parse(
       (await pedir('GET', `/torneos/${finalizado.id}/fixture`, token)).cuerpo,
@@ -115,12 +124,11 @@ describe('POST /demo', () => {
 
     // Ranking público con puntos del finalizado.
     const circuito = circuitos.find((c) => c.id === finalizado.circuitoId)!;
-    const ranking = await pedir(
-      'GET',
-      `/publico/circuitos/${circuito.slug}/ranking?tipo=${finalizado.tipo}&anio=${finalizado.jornadas[1].inicio.slice(0, 4)}`,
-    );
+    const anio = Number(finalizado.jornadas[1].inicio.slice(0, 4));
+    const ranking = await pedir('GET', `/publico/circuitos/${circuito.slug}/ranking?anio=${anio}`);
     expect(ranking.status).toBe(200);
-    expect(JSON.stringify(ranking.cuerpo)).toContain('1000');
+    const { filas } = rankingSchema.parse(ranking.cuerpo);
+    expect(filas[0].puntos).toBeGreaterThanOrEqual(1000);
   });
 
   it('en juego se pueden cargar resultados', async () => {

@@ -15,11 +15,11 @@ Sistema web dirigido a dueños de circuitos de pádel. Permite crear circuitos p
 
 ## **3\. Glosario**
 
-> * **Circuito:** agrupa los torneos de un dueño para una categoría. Tiene sus propios rankings anuales: femenino, masculino y mixto.  
+> * **Circuito:** agrupa los torneos de un dueño para un tipo (femenino, masculino o mixto) y una categoría. Tiene un ranking anual.  
 > * **Categoría pura:** una categoría única, de 8va (la más baja) a 1ra (la más alta).  
 > * **Categoría suma:** la categoría se define por la suma de las categorías de los dos jugadores. Ejemplo: en un torneo suma 9 puede jugar una pareja 4ta \+ 5ta o 6ta \+ 3ra.  
 > * **Complejo:** lugar físico donde se juega. Tiene una o más canchas.  
-> * **Torneo:** competencia de un circuito. Puede ser femenino, masculino o mixto.  
+> * **Torneo:** competencia de un circuito. Es del tipo del circuito: femenino, masculino o mixto.  
 > * **Pareja:** dos jugadores inscriptos juntos en un torneo.  
 > * **Zona (grupo):** grupo de parejas de la fase clasificatoria, identificado con letras de la A a la P.  
 > * **Llave:** cuadro de eliminación directa posterior a las zonas.  
@@ -37,8 +37,8 @@ Sistema web dirigido a dueños de circuitos de pádel. Permite crear circuitos p
 ### **5.1 Cuenta y circuitos**
 
 > * **RF-01:** el dueño se registra e ingresa a su cuenta.  
-> * **RF-02:** el dueño crea uno o más circuitos. Cada circuito define su categoría: pura (8va a 1ra) o suma (por ejemplo, suma 9).  
-> * **RF-03:** cada circuito lleva tres rankings anuales: femenino, masculino y mixto.  
+> * **RF-02:** el dueño crea uno o más circuitos. Cada circuito define su tipo (femenino, masculino o mixto) y su categoría: pura (8va a 1ra) o suma (por ejemplo, suma 9).  
+> * **RF-03:** cada circuito lleva un ranking anual.  
 > * **RF-29:** los dueños se registran solos. El administrador general gestiona sus cuentas y puede suspenderlas.
 
 ### **5.2 Complejos y canchas**
@@ -48,7 +48,7 @@ Sistema web dirigido a dueños de circuitos de pádel. Permite crear circuitos p
 
 ### **5.3 Torneos**
 
-> * **RF-06:** el dueño crea torneos dentro de un circuito, indicando el tipo: femenino, masculino o mixto.  
+> * **RF-06:** el dueño crea torneos dentro de un circuito. El torneo toma el tipo del circuito.  
 > * **RF-07:** al crear el torneo se elige su sede principal, y se pueden sumar otros complejos. Por defecto quedan seleccionadas todas las canchas de los complejos elegidos, y el dueño puede elegir solo algunas.  
 > * **RF-08:** cada torneo tiene una cantidad máxima de parejas, de hasta 64\.  
 > * **RF-09:** el dueño abre la inscripción del torneo y el sistema le genera un link público para compartir en redes sociales.  
@@ -100,23 +100,30 @@ Sistema web dirigido a dueños de circuitos de pádel. Permite crear circuitos p
 > * **RF-27:** los visitantes consultan los torneos: zonas (A a P) con sus resultados y la llave de eliminación.  
 > * **RF-28:** los visitantes consultan el ranking anual por jugador de cada circuito.
 
+### **5.10 Rankings**
+
+> * **RF-40:** el dueño consulta los rankings de sus circuitos desde el menú lateral (pantalla Ranking), agrupados por tipo y filtrados por año.  
+> * **RF-41:** en el ranking, un jugador cuya categoría cambió en el año se muestra en rojo, con "Ascendido a <categoría>" o "Descendido a <categoría>" (RN-16).  
+> * **RF-42:** desde el ranking se puede ver, para cada jugador, los torneos de ese circuito y año en los que sumó, con los puntos de cada uno.
+
 ## **6\. Reglas de negocio: categorías y elegibilidad**
 
 > * **RN-01:** las categorías van de 8va (más baja) a 1ra (más alta).  
 > * **RN-02:** un circuito es de categoría pura o de categoría suma.  
 > * **RN-03:** en una categoría suma, la suma de las categorías de los dos jugadores debe ser igual o mayor al valor del torneo (ejemplo, en suma 9 pueden jugar 4ta \+ 5ta, 6ta \+ 3ra o 5ta \+ 6ta).  
-> * **RN-04:** los torneos son femeninos, masculinos o mixtos.  
+> * **RN-04:** los circuitos son femeninos, masculinos o mixtos. Todos sus torneos son del tipo del circuito, y el tipo no cambia después de crear el circuito.  
 > * **RN-05:** una mujer puede inscribirse en un torneo masculino de categoría pura con un hándicap de 2 categorías: una jugadora de 5ta puede jugar un torneo de 7ma masculino.  
 > * **RN-06:** en los torneos de suma se usa la categoría real del jugador, sin importar el sexo (no se aplica hándicap).  
-> * **RN-07:** el ranking anual es por circuito y por jugador. Si un jugador asciende y pasa a jugar otro circuito, empieza ese circuito sin puntos. Ejemplo: un jugador de 7ma gana torneos, lo ascienden a 6ta y en el circuito de 6ta arranca en cero.  
+> * **RN-07:** el ranking anual es uno por circuito y por jugador: suma los puntos que el jugador ganó en los torneos de ese circuito durante el año. Si un jugador asciende y pasa a jugar otro circuito, empieza ese circuito sin puntos. Ejemplo: un jugador de 7ma gana torneos, lo ascienden a 6ta y en el circuito de 6ta arranca en cero.  
 > * **RN-08:** un jugador no puede estar en más de una pareja en el mismo torneo.  
 > * **RN-09:** en un circuito de categoría pura puede jugar un jugador de una categoría más baja (un 8va en un torneo de 7ma), pero no uno de una categoría más alta, salvo por el hándicap de RN-05.  
 > * **RN-10:** en los torneos mixtos, cada pareja es de un hombre y una mujer. No se aplica el hándicap de RN-05.  
 > * **RN-11:** la categoría que declara un jugador nuevo se acepta al inscribirse. El dueño la puede corregir después (RF-22).  
 > * **RN-12:** la categoría de un jugador es propia de cada dueño y vale para todos los circuitos de ese dueño. Ejemplo: un jugador puede ser de 6ta en todos los circuitos de Juan y de 7ma en todos los de Raúl.  
 > * **RN-13:** un hombre no puede jugar un torneo femenino.  
-> * **RN-14:** los puntos de un torneo suman solo en el ranking de su tipo: femenino, masculino o mixto.  
-> * **RN-15:** el 1 de enero todos los rankings arrancan de cero. Los de años anteriores quedan para consultar.
+> * **RN-14:** los puntos de un torneo suman solo en el ranking anual de su circuito.  
+> * **RN-15:** el 1 de enero todos los rankings arrancan de cero. Los de años anteriores quedan para consultar.  
+> * **RN-16:** un jugador figura como ascendido o descendido si su categoría actual es distinta de la que tenía al terminar su primer torneo del año en ese circuito. Es ascenso si la categoría actual es más alta (RN-01) y descenso si es más baja.
 
 ## **7\. Reglas de competencia (Reglamento Deportivo Amateur APA)**
 
@@ -125,7 +132,7 @@ El relevamiento original indica que la clasificación de zonas y el ranking anua
 ### **7.1 Zonas y clasificación a la llave**
 
 > * Las zonas son de 4 parejas. Si la cantidad de inscriptos no es divisible por 4, se arma la menor cantidad posible de zonas de 3: una si sobran 3 parejas, dos si sobran 2 y tres si sobra 1\.  
-> * Las parejas se ordenan por el ranking anual del circuito para ese tipo de torneo, sumando los puntos de los dos jugadores. Las parejas sin puntos se ubican al final, por sorteo. En el primer torneo del año se sortean todas.  
+> * Las parejas se ordenan por el ranking anual del circuito, sumando los puntos de los dos jugadores. Las parejas sin puntos se ubican al final, por sorteo. En el primer torneo del año se sortean todas.  
 > * La distribución de parejas en zonas se hace en serpentina (Cuadro 2 del reglamento): con 8 zonas, la zona A recibe a los preclasificados 1, 16, 17 y 32; la zona B, a 2, 15, 18 y 31\. Si hay zonas de 3, son las primeras (A, B, C).  
 > * Zona de 4 (formato de club): en la primera ronda juegan 1 vs 4 y 2 vs 3, según el orden de ranking dentro de la zona; en la segunda, ganador contra ganador y perdedor contra perdedor. Cada pareja juega 2 partidos.  
 > * Zona de 3: todos contra todos. Cada pareja juega 2 partidos.  
@@ -184,13 +191,13 @@ Quedan fuera del sistema las reglas propias de los torneos oficiales de APA: req
 Base para el modelo de datos:
 
 > * **Usuario (dueño):** datos de acceso y contacto.  
-> * **Circuito:** dueño, nombre, tipo de categoría (pura o suma), valor de la categoría.  
+> * **Circuito:** dueño, nombre, tipo (femenino, masculino o mixto), tipo de categoría (pura o suma), valor de la categoría.  
 > * **Complejo:** dueño, nombre, dirección.  
 > * **Cancha:** complejo, nombre o número.  
-> * **Torneo:** circuito, tipo (femenino, masculino, mixto), sede principal, canchas seleccionadas (de uno o más complejos), días y franjas horarias, fecha de cierre de inscripción, cupo máximo de parejas, estado, link de inscripción, banner.  
+> * **Torneo:** circuito (del que toma el tipo), sede principal, canchas seleccionadas (de uno o más complejos), días y franjas horarias, fecha de cierre de inscripción, cupo máximo de parejas, estado, link de inscripción, banner.  
 > * **Jugador:** dueño, nombre, apellido, DNI (único por dueño), sexo, categoría, teléfono. Compartido entre los circuitos del dueño.  
 > * **Historial de categoría:** jugador, categoría anterior, categoría nueva, fecha, quién la cambió.  
 > * **Inscripción (pareja):** torneo, jugador 1, jugador 2, fecha y hora de inscripción, pago de cada jugador, origen (link público o carga manual), estado (anotada o confirmada).  
 > * **Zona:** torneo, letra, parejas.  
 > * **Partido:** torneo, zona o ronda de llave, pareja 1, pareja 2, cancha, horario, resultado por set, W.O. o abandono.  
-> * **Ranking:** circuito, tipo (femenino, masculino, mixto), jugador, año, puntos.
+> * **Ranking:** circuito, jugador, año, puntos.

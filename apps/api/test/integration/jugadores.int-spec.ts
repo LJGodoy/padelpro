@@ -141,6 +141,7 @@ describe('PATCH /jugadores/{id}', () => {
       (
         await pedir('POST', '/circuitos', ana.token, {
           nombre: 'Liga',
+          tipo: 'MASCULINO',
           tipoCategoria: 'PURA',
           valorCategoria: 6,
         })
@@ -157,7 +158,6 @@ describe('PATCH /jugadores/{id}', () => {
           circuitoId,
           complejoId,
           nombre: 'Apertura',
-          tipo: 'MASCULINO',
           cupoParejas: 3,
           inscripcionCierraEn: enDias(10),
           jornadas: [{ inicio: enDias(20, 12), fin: enDias(20, 21) }],

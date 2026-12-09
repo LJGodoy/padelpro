@@ -19,6 +19,13 @@ const iconos: Record<string, ReactNode> = {
       <path d="M4 12h16M12 3v18" {...trazo} strokeDasharray="2 2" />
     </>
   ),
+  ranking: (
+    <>
+      <rect x="3" y="13" width="5" height="8" {...trazo} />
+      <rect x="9.5" y="5" width="5" height="16" {...trazo} />
+      <rect x="16" y="10" width="5" height="11" {...trazo} />
+    </>
+  ),
   agenda: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="1" {...trazo} />
@@ -64,6 +71,7 @@ export function Marco({ usuario }: { usuario: Usuario }) {
 
   const destinos: Destino[] = [
     { a: '/panel', icono: 'circuitos', corto: 'Circuitos', largo: 'Mis circuitos' },
+    { a: '/ranking', icono: 'ranking', corto: 'Ranking', largo: 'Ranking' },
     { a: '/agenda', icono: 'agenda', corto: 'Agenda', largo: 'Agenda del día' },
     { a: '/complejos', icono: 'complejos', corto: 'Complejos', largo: 'Complejos y canchas' },
     { a: '/jugadores', icono: 'jugadores', corto: 'Jugadores', largo: 'Jugadores' },

@@ -7,6 +7,7 @@ import { Boton } from '../../components/Boton';
 import { Carga } from '../../components/Carga';
 import { Pantalla } from '../cuentas/formulario';
 import { useUsuario } from '../cuentas/Sesion';
+import { nombreTipo } from '../torneos/etiquetas';
 import { editarCircuito, listarCircuitos } from './api';
 import { FormCircuito, FormNombre } from './formularios';
 
@@ -53,7 +54,9 @@ export function Panel() {
             {circuitos.map((c) => (
               <li key={c.id} className="flex flex-col rounded-lg border border-regla bg-hoja">
                 <div className="flex-1 p-4">
-                  <p className="rotulo font-bold text-azul">{nombreCategoria(c)}</p>
+                  <p className="rotulo font-bold text-azul">
+                    {nombreTipo[c.tipo]} · {nombreCategoria(c)}
+                  </p>
                   <h2 className="titular mt-1 text-[1.75rem]">{c.nombre}</h2>
                   <p className="mt-3 break-all text-aclaracion text-tinta-2">
                     Dirección pública: {window.location.origin}/c/{c.slug}

@@ -39,7 +39,7 @@ Solo las parejas confirmadas ocupan un lugar. Una pareja cargada por el dueño c
 **Actor:** dueño. **Requisitos:** RF-02, RF-03.  
 **Operaciones:** POST /circuitos, GET /circuitos, PATCH /circuitos/{id}.
 
-> 1. El dueño carga el nombre y elige categoría pura o suma.  
+> 1. El dueño carga el nombre, elige el tipo (femenino, masculino o mixto) y elige categoría pura o suma.  
 > 2. Elige el valor: de 8va a 1ra, o el número de la suma.  
 > 3. El sistema crea el circuito y su página pública.
 
@@ -47,7 +47,7 @@ Solo las parejas confirmadas ocupan un lugar. Una pareja cargada por el dueño c
 
 > * Después de crearlo solo se puede cambiar el nombre.
 
-**Resultado:** el circuito queda listo para tener torneos, con sus tres rankings vacíos.
+**Resultado:** el circuito queda listo para tener torneos, con su ranking anual vacío.
 
 ### **CU-03 Cargar complejos y canchas**
 
@@ -86,7 +86,7 @@ Solo las parejas confirmadas ocupan un lugar. Una pareja cargada por el dueño c
 **Operaciones:** POST /torneos, GET /torneos, GET /torneos/{id}, PATCH /torneos/{id}, PUT /torneos/{id}/banner, DELETE /torneos/{id}/banner, POST /torneos/{id}/abrir-inscripcion.  
 **Antes de empezar:** el dueño tiene un circuito y un complejo con canchas.
 
-> 1. El dueño elige el circuito, el tipo de torneo y la sede principal. Puede sumar otros complejos y desmarcar canchas.  
+> 1. El dueño elige el circuito, que le da el tipo al torneo, y la sede principal. Puede sumar otros complejos y desmarcar canchas.  
 > 2. Carga el cupo, la fecha de cierre y los días y horarios de juego.  
 > 3. El sistema guarda el torneo en borrador.  
 > 4. Si quiere, el dueño sube el banner. Lo puede cambiar o quitar en cualquier momento.  
@@ -277,12 +277,12 @@ Solo las parejas confirmadas ocupan un lugar. Una pareja cargada por el dueño c
 
 ### **CU-16 Consultar torneos y rankings**
 
-**Actor:** visitante. **Requisitos:** RF-27, RF-28.  
+**Actor:** visitante. **Requisitos:** RF-27, RF-28, RF-41, RF-42.  
 **Operaciones:** GET /publico/circuitos/{slug}, GET /publico/circuitos/{slug}/ranking, GET /publico/torneos/{codigo}.
 
 > 1. El visitante abre la página del circuito, sin cuenta.  
 > 2. Elige un torneo y ve las zonas, los resultados y la llave.  
-> 3. Elige el ranking femenino, masculino o mixto, y el año.
+> 3. Abre el ranking anual del circuito y elige el año.
 
 **Otros casos:**
 
@@ -303,6 +303,22 @@ Solo las parejas confirmadas ocupan un lugar. Una pareja cargada por el dueño c
 > * Al suspenderla, se cierran sus inscripciones abiertas. Sus torneos y rankings siguen visibles.
 
 **Resultado:** el dueño suspendido queda afuera en 15 minutos como máximo.
+
+### **CU-18 Consultar el ranking de sus circuitos**
+
+**Actor:** dueño. **Requisitos:** RF-40, RF-41, RF-42.  
+**Operaciones:** GET /circuitos, GET /circuitos/{id}/ranking, GET /circuitos/{id}/ranking/{jugadorId}.
+
+> 1. El dueño abre Ranking desde el menú lateral.  
+> 2. Elige el año. Ve sus circuitos agrupados por tipo: femenino, masculino y mixto.  
+> 3. Ve los puntos de cada jugador, con la marca de ascenso o descenso en rojo.  
+> 4. Abre un jugador y ve los torneos de ese circuito y año en los que sumó, con sus puntos.
+
+**Otros casos:**
+
+> * El circuito no tiene torneos finalizados en el año: su ranking aparece vacío.
+
+**Resultado:** el dueño ve el ranking de cada circuito del año elegido.
 
 [image1]: img/casos-de-uso-image1.png
 [image2]: img/casos-de-uso-image2.png

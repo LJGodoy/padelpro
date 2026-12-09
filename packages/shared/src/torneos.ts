@@ -60,7 +60,7 @@ const campos = z.object({
   circuitoId: z.string().uuid(),
   complejoId: z.string().uuid(), // sede principal
   nombre: z.string().trim().min(1).max(100),
-  tipo: z.enum(tiposTorneo),
+  // Sin tipo: el torneo toma el de su circuito.
   cupoParejas: z.coerce.number().int().min(3).max(64), // RF-08
   inscripcionCierraEn: fechaHora,
   jornadas,

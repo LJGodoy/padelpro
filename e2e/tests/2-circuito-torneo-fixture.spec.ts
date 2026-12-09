@@ -40,10 +40,11 @@ test('2. el dueño crea el circuito y el torneo, carga las parejas y arma el fix
     await expect(page.getByText(cancha, { exact: true })).toBeVisible();
   }
 
-  // Circuito puro de 6ta.
+  // Circuito puro de 6ta, masculino.
   await page.getByRole('link', { name: 'Mis circuitos' }).click();
   await page.getByRole('button', { name: 'Nuevo circuito' }).click();
   await page.getByLabel('Nombre del circuito').fill('Circuito Recorrido');
+  await page.getByLabel('Tipo de torneos').selectOption('MASCULINO');
   await page.getByLabel(/^Valor/).fill('6');
   await page.getByRole('button', { name: 'Crear circuito' }).click();
   await expect(page.getByText('Pura 6ta')).toBeVisible();
@@ -55,7 +56,6 @@ test('2. el dueño crea el circuito y el torneo, carga las parejas y arma el fix
   await enlace.click();
   await page.getByRole('button', { name: 'Nuevo torneo' }).click();
   await page.getByLabel('Nombre del torneo').fill('Torneo Recorrido');
-  await page.getByLabel('Tipo de torneo').selectOption('MASCULINO');
   await page.getByLabel(/^Cupo de parejas/).fill('6');
   await page.getByLabel('Cierre de la inscripción').fill(enDias(5, '12:00'));
   await page.getByLabel('Inicio de la jornada 1').fill(enDias(10, '09:00'));
@@ -179,7 +179,7 @@ test('4. cualquiera ve las zonas, la llave y el ranking sin ingresar', async ({ 
   await expect(page).toHaveURL(new RegExp(`/c/${datos.slug}$`));
   await expect(page.getByRole('link', { name: /Torneo Recorrido/ })).toBeVisible();
   // Los primeros van en el podio, con su puesto, sus títulos y sus puntos.
-  const podio = page.getByRole('list', { name: /^Podio Masculino/ });
+  const podio = page.getByRole('list', { name: /^Podio / });
   for (const nombre of datos.campeon) {
     const tarjeta = podio.getByRole('listitem').filter({ hasText: nombre });
     await expect(tarjeta).toContainText(/^1/);

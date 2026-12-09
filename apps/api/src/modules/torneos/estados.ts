@@ -21,11 +21,10 @@ export const antesDeEmpezar: readonly EstadoTorneo[] = [
   'INSCRIPCION_CERRADA',
 ];
 
-// PATCH (docs/api.md 2.5): tipo y circuito solo en borrador; el resto, hasta que empieza. La fecha de
+// PATCH (docs/api.md 2.5): el circuito solo en borrador; el resto, hasta que empieza. La fecha de
 // cierre no se cambia con la inscripción cerrada: reabrir es una transición (abrirInscripcion).
 const editableEn: Record<keyof TorneoEdicion, readonly EstadoTorneo[]> = {
   circuitoId: ['BORRADOR'],
-  tipo: ['BORRADOR'],
   inscripcionCierraEn: ['BORRADOR', 'INSCRIPCION_ABIERTA'],
   nombre: antesDeEmpezar,
   complejoId: antesDeEmpezar,

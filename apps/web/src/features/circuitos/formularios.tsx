@@ -4,12 +4,13 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
-import { circuitoEntradaSchema, complejoEntradaSchema, z } from '@padelpro/shared';
+import { circuitoEntradaSchema, complejoEntradaSchema, tiposTorneo, z } from '@padelpro/shared';
 import type { CircuitoEntrada, ComplejoEntrada } from '@padelpro/shared';
 import type { ErrorApi } from '../../api/cliente';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import { AvisoError, errorDeEnvio } from '../cuentas/formulario';
+import { nombreTipo } from '../torneos/etiquetas';
 import { crearCircuito, crearComplejo, editarComplejo } from './api';
 
 type Clave = 'circuitos' | 'complejos';
@@ -71,13 +72,13 @@ const RANGOS = { PURA: '1 a 8', SUMA: '2 a 16' } as const;
 export function FormCircuito({ alTerminar, alCancelar }: Acciones) {
   const form = useForm<CircuitoEntrada>({
     resolver: zodResolver(circuitoEntradaSchema),
-    defaultValues: { tipoCategoria: 'PURA' },
+    defaultValues: { tipo: 'MASCULINO', tipoCategoria: 'PURA' },
   });
   const { register, formState } = form;
   const tipo = form.watch('tipoCategoria');
   const { error, enviar } = useEnvio(
     form,
-    ['nombre', 'tipoCategoria', 'valorCategoria'],
+    ['nombre', 'tipo', 'tipoCategoria', 'valorCategoria'],
     'circuitos',
     crearCircuito,
     alTerminar,
@@ -90,6 +91,26 @@ export function FormCircuito({ alTerminar, alCancelar }: Acciones) {
         error={formState.errors.nombre?.message}
         {...register('nombre')}
       />
+      <div>
+        <label htmlFor="tipo-torneos" className="mb-1.5 block">
+          Tipo de torneos
+        </label>
+        <select
+          id="tipo-torneos"
+          aria-describedby="ayuda-tipo-torneos"
+          className="min-h-[50px] w-full rounded-lg border border-borde bg-blanco px-3 text-comun"
+          {...register('tipo')}
+        >
+          {tiposTorneo.map((t) => (
+            <option key={t} value={t}>
+              {nombreTipo[t]}
+            </option>
+          ))}
+        </select>
+        <p id="ayuda-tipo-torneos" className="mt-1.5 text-aclaracion text-tinta-2">
+          Todos los torneos y el ranking del circuito son de este tipo. No se puede cambiar después.
+        </p>
+      </div>
       <div>
         <label htmlFor="tipo-categoria" className="mb-1.5 block">
           Tipo de categoría

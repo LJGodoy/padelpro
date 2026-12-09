@@ -41,6 +41,7 @@ export interface DatosDemo {
   partidos: Prisma.PartidoCreateManyInput[];
   sets: Prisma.SetPartidoCreateManyInput[];
   puntajes: Prisma.PuntajeCreateManyInput[];
+  cambiosCategoria: Prisma.CambioCategoriaCreateManyInput[];
 }
 
 // Semilla fija: todas las demos tienen los mismos jugadores, parejas y resultados (cambian ids,
@@ -193,7 +194,7 @@ interface CircuitoDemo extends CircuitoParaElegir {
   nombre: string;
   sede: number; // índice del complejo
   canchas: number[]; // índices entre las 8 canchas (4 por complejo)
-  tipos: [TipoTorneo, TipoTorneo, TipoTorneo]; // finalizado, en juego, inscripción abierta
+  tipo: TipoTorneo; // el del circuito: lo heredan sus 3 torneos (finalizado, en juego, inscripción abierta)
   diaFinalizado: number; // días desde hoy
   cargadosEnJuego: number; // resultados cargados, por número de partido
   especiales: Map<number, Especial>; // por número de partido, en el finalizado
@@ -205,7 +206,7 @@ const CIRCUITOS: CircuitoDemo[] = [
     valorCategoria: 6,
     sede: 0,
     canchas: [0, 1, 2, 3],
-    tipos: ['MASCULINO', 'FEMENINO', 'MIXTO'],
+    tipo: 'MASCULINO',
     diaFinalizado: -21,
     cargadosEnJuego: 14, // falta la segunda ronda de la zona D
     especiales: new Map([[18, 'WO']]),
@@ -216,7 +217,7 @@ const CIRCUITOS: CircuitoDemo[] = [
     valorCategoria: 13,
     sede: 1,
     canchas: [4, 5, 6, 7],
-    tipos: ['FEMENINO', 'MIXTO', 'MASCULINO'],
+    tipo: 'MIXTO',
     diaFinalizado: -14,
     cargadosEnJuego: 18, // zonas terminadas y dos cuartos jugados
     especiales: new Map([[2, 'ABANDONO']]),
@@ -227,7 +228,7 @@ const CIRCUITOS: CircuitoDemo[] = [
     valorCategoria: 4,
     sede: 0,
     canchas: [0, 1, 4, 5],
-    tipos: ['MIXTO', 'MASCULINO', 'FEMENINO'],
+    tipo: 'FEMENINO',
     diaFinalizado: -28,
     cargadosEnJuego: 12, // falta toda la zona D
     especiales: new Map(),
@@ -370,6 +371,7 @@ export function datosDemo(
     partidos: [],
     sets: [],
     puntajes: [],
+    cambiosCategoria: [],
   };
   const complejos = COMPLEJOS.map((c) => ({ id: al.id(), duenoId, ...c }));
   const canchas = complejos.flatMap((c) =>
@@ -390,6 +392,7 @@ export function datosDemo(
       duenoId,
       nombre: c.nombre,
       slug: `${slugDe(c.nombre)}-${al.sufijo()}`,
+      tipo: c.tipo,
       tipoCategoria: c.tipoCategoria,
       valorCategoria: c.valorCategoria,
       creadoEn: a(c.diaFinalizado - 30, '10:00'),
@@ -402,7 +405,7 @@ export function datosDemo(
     ];
     fases.forEach(([fase, dia, cantidad], i) => {
       const id = al.id();
-      const tipo = c.tipos[i];
+      const tipo = c.tipo;
       const jornadas =
         fase === 'EN_JUEGO'
           ? [
@@ -490,6 +493,7 @@ export function datosDemo(
 
   const armados: TorneoLeido[] = [];
   const ranking: PuntosRanking[] = [];
+  const campeones = new Map<number, string>(); // día en que terminó -> un campeón
   for (const { leido, fase, c } of porArmar) {
     const plan = planificar(
       leido.id,
@@ -573,6 +577,9 @@ export function datosDemo(
           instancia: x.instancia,
           puntos: x.puntos,
         });
+        if (x.instancia === 'CAMPEON' && !campeones.has(c.diaFinalizado)) {
+          campeones.set(c.diaFinalizado, jugadorId);
+        }
         ranking.push({
           circuitoId: leido.circuitoId,
           tipo: leido.tipo,
@@ -582,6 +589,21 @@ export function datosDemo(
         });
       }
     }
+  }
+
+  // Un campeón por circuito sube de categoría días después de que terminó su torneo: el ranking
+  // lo muestra como ascendido. Va al final para que las parejas ya armadas queden como estaban.
+  for (const [dia, jugadorId] of campeones) {
+    const j = jugadores.find((x) => x.id === jugadorId)!;
+    if (j.categoria <= 1) continue;
+    d.cambiosCategoria.push({
+      jugadorId,
+      categoriaAnterior: j.categoria,
+      categoriaNueva: j.categoria - 1,
+      cambiadaPor: duenoId,
+      cambiadaEn: a(dia + 3, '12:00'),
+    });
+    j.categoria -= 1;
   }
   return d;
 }

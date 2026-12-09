@@ -14,6 +14,7 @@ const circuito = {
   id: id(10),
   nombre: 'Apertura',
   slug: 'apertura',
+  tipo: 'MASCULINO',
   tipoCategoria: 'PURA',
   valorCategoria: 6,
 };
@@ -64,8 +65,8 @@ it('lista los circuitos con categoría y dirección pública', async () => {
   });
   abrir('/panel');
   expect(await screen.findByRole('heading', { name: 'Apertura' })).toBeInTheDocument();
-  expect(screen.getByText('Pura 6ta')).toBeInTheDocument();
-  expect(screen.getByText('Suma 12')).toBeInTheDocument();
+  expect(screen.getByText('Masculino · Pura 6ta')).toBeInTheDocument();
+  expect(screen.getByText('Masculino · Suma 12')).toBeInTheDocument();
   expect(screen.getByText(/Dirección pública: .*\/c\/apertura/)).toBeInTheDocument();
 });
 
@@ -127,6 +128,7 @@ it('crear un circuito lo envía y refresca la lista', async () => {
   expect(await screen.findByRole('heading', { name: 'Apertura' })).toBeInTheDocument();
   expect(cuerpoDe(api, 'POST /circuitos')).toEqual({
     nombre: 'Apertura',
+    tipo: 'MASCULINO',
     tipoCategoria: 'PURA',
     valorCategoria: 6,
   });
@@ -288,4 +290,27 @@ it('una cancha repetida muestra el error del servidor y conserva lo escrito', as
   tocar('Agregar cancha');
   expect(await screen.findByText('Ya hay una cancha con ese nombre.')).toBeInTheDocument();
   expect(screen.getByLabelText('Nombre o número de la cancha')).toHaveValue('Cancha 1');
+});
+
+it('el formulario de circuito pide el tipo de torneos, avisa que no se cambia y lo envía', async () => {
+  const api = simularApi({
+    ...sesion,
+    'GET /circuitos': () => json(200, []),
+    'POST /circuitos': () => json(201, { ...circuito, tipo: 'MIXTO' }),
+  });
+  abrir('/panel');
+  tocar(await screen.findByRole('button', { name: 'Nuevo circuito' }));
+  const tipo = screen.getByLabelText('Tipo de torneos');
+  expect(
+    within(tipo)
+      .getAllByRole('option')
+      .map((o) => o.textContent),
+  ).toEqual(['Femenino', 'Masculino', 'Mixto']);
+  expect(screen.getByText(/No se puede cambiar después/)).toBeInTheDocument();
+  escribir('Tipo de torneos', 'MIXTO');
+  escribir('Nombre del circuito', 'Mixto A');
+  escribir(/Valor/, '6');
+  tocar('Crear circuito');
+  await waitFor(() => expect(api.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true));
+  expect(cuerpoDe(api, 'POST /circuitos')).toMatchObject({ tipo: 'MIXTO' });
 });

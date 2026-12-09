@@ -13,18 +13,18 @@ El diagrama no incluye las tablas de apoyo: sesiones, tokens\_recuperacion, bann
 | :---- | :---- | :---- |
 | usuarios | Dueños y administrador general. Indica si la cuenta está suspendida y si es una demo. | RF-01, RF-29 |
 | sesiones, tokens\_recuperacion | Sesiones abiertas y pedidos para recuperar la contraseña. | RF-01 |
-| circuitos | Circuito de un dueño, con su categoría pura o suma y la dirección de su página pública. | RF-02 |
+| circuitos | Circuito de un dueño, con su tipo (femenino, masculino o mixto), su categoría pura o suma y la dirección de su página pública. | RF-02, RF-03, RN-04 |
 | complejos, canchas | Lugares de juego de un dueño y sus canchas. | RF-04, RF-05 |
 | jugadores | Listado propio de cada dueño. El DNI no se repite dentro del listado. | RF-21, RN-12 |
 | cambios\_categoria | Historial de ascensos y descensos, con quién los hizo. | RF-22 |
-| torneos | Sede principal (complejo\_id), tipo, estado, cupo, cierre de la inscripción y link público. | RF-06 a RF-09, RF-31, RF-35 |
+| torneos | Sede principal (complejo\_id), tipo (el del circuito), estado, cupo, cierre de la inscripción y link público. | RF-06 a RF-09, RF-31, RF-35, RN-04 |
 | torneo\_canchas, jornadas, banners | Canchas elegidas (pueden ser de varios complejos), días de juego y banner de cada torneo. | RF-07, RF-32, RF-36 |
 | parejas | Inscripción de una pareja: fecha, estado y lugar en su zona. | RF-10 a RF-18, RF-30 |
 | pareja\_jugadores | Los dos jugadores de cada pareja, con su pago. | RF-19, RF-20 |
 | zonas | Zonas del torneo, de la A a la P. | RF-23 |
 | partidos, sets | Partidos de zona y de llave, con cancha, horario y resultado. | RF-23 a RF-26, RF-33, RF-34 |
 | puntajes | Puntos de cada jugador en cada torneo finalizado. | RF-26, RN-14 |
-| ranking (vista) | Suma de los puntajes por circuito, tipo y año. Se calcula al consultarla. | RF-03, RF-28, RN-15 |
+| ranking (vista) | Suma de los puntajes por circuito y año, un ranking por circuito. Se calcula al consultarla. | RF-03, RF-28, RF-40, RN-07, RN-15 |
 | intentos | Cantidad de intentos por visitante en las páginas públicas. | ADR-10 |
 
 ## **3\. Estados de una pareja**
@@ -43,7 +43,8 @@ El diagrama no incluye las tablas de apoyo: sesiones, tokens\_recuperacion, bann
 > * **Sorteo.** Al armar el fixture, cada pareja recibe un número al azar que se usa para todos los sorteos del torneo. Así, un recálculo da siempre el mismo resultado.  
 > * **W.O. y abandono.** Se guardan con los sets completos que indica la sección 7.2 del relevamiento.  
 > * **Superposición de partidos.** La base la permite, porque RF-34 pide avisar y no impedir.  
-> * **Cierre de la inscripción.** Un torneo con la inscripción abierta se toma como cerrado desde que pasa su fecha de cierre, sin esperar a que cambie el estado guardado.
+> * **Cierre de la inscripción.** Un torneo con la inscripción abierta se toma como cerrado desde que pasa su fecha de cierre, sin esperar a que cambie el estado guardado.  
+> * **Ascensos y descensos en el ranking.** No se guardan. Se calculan con cambios\_categoria, comparando la categoría actual con la que tenía el jugador al terminar su primer torneo del año en ese circuito (RN-16).
 
 ## **5\. Qué controla cada parte**
 
@@ -52,6 +53,7 @@ El diagrama no incluye las tablas de apoyo: sesiones, tokens\_recuperacion, bann
 > * Dos jugadores con el mismo DNI en el listado de un dueño.  
 > * Un jugador en dos parejas activas del mismo torneo (RN-08).  
 > * Cupos fuera de 3 a 64 parejas y categorías fuera de rango.  
+> * Un circuito sin tipo, y un torneo de un tipo distinto al de su circuito (fk\_torneos\_circuito\_tipo).  
 > * Mezclar en un partido o una zona parejas de otro torneo.  
 > * Cargar un resultado sin las dos parejas.
 
@@ -308,5 +310,17 @@ CREATE TABLE intentos (
   cantidad  INTEGER NOT NULL DEFAULT 1,  
   PRIMARY KEY (clave, ventana)  
 );
+
+## **6.1 Cambio posterior: tipo de circuito**
+
+La migración 20261210000000\_circuito\_con\_tipo agrega el tipo a cada circuito. Sobre el script anterior, agrega:
+
+> * **Columna circuitos.tipo** (tipo\_torneo, NOT NULL). Es el tipo del circuito, que sus torneos heredan. No cambia después de crear el circuito.  
+> * **Restricción ux\_circuitos\_id\_tipo**, UNIQUE (id, tipo) en circuitos. Es el destino de la FK de torneos.  
+> * **FK fk\_torneos\_circuito\_tipo**, de torneos (circuito\_id, tipo) a circuitos (id, tipo). Como el par debe existir, la base no acepta un torneo de otro tipo que el de su circuito.
+
+Los torneos de un circuito que tenía varios tipos pasan a un circuito nuevo por tipo, con el mismo dueño, categoría y fecha de creación. Sus parejas, partidos y puntajes siguen al torneo. El circuito original queda con el tipo de la mayoría de sus torneos (en empate, el primero en el orden femenino, masculino, mixto) y conserva nombre y dirección pública. Los nuevos agregan el tipo al nombre y a la dirección (por ejemplo, norte-6ta-mixto). Un circuito sin torneos queda como masculino.
+
+La vista ranking no cambia en la migración. Como todos los torneos de un circuito son de su tipo, cada circuito tiene un solo ranking por año.
 
 [image1]: img/modelo-de-datos-image1.png

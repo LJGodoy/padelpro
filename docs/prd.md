@@ -19,13 +19,14 @@ Es un sistema web para dueños de circuitos de pádel. Les permite crear circuit
 Usuario registrado. Tiene uno o más circuitos. Necesita:
 
 > * Registrarse e ingresar a su cuenta.  
-> * Crear circuitos, con su categoría pura o suma.  
+> * Crear circuitos, con su tipo (femenino, masculino o mixto) y su categoría pura o suma.  
 > * Dar de alta complejos y canchas.  
 > * Crear torneos, definir cupo, días y franjas de juego, y abrir y cerrar la inscripción.  
 > * Compartir el link público de inscripción.  
 > * Ver las parejas en orden de inscripción, marcar cuáles confirmaron y quién pagó, e inscribir o quitar parejas.  
 > * Mantener su listado de jugadores y corregir categorías.  
-> * Generar y ajustar el fixture, y cargar resultados.
+> * Generar y ajustar el fixture, y cargar resultados.  
+> * Consultar los rankings de sus circuitos desde el menú lateral.
 
 ### **Jugador**
 
@@ -55,8 +56,8 @@ Todos los requisitos funcionales, en una sola versión. Incluye:
 > * Gestión de inscriptos, pagos y listado de jugadores (RF-17 a RF-22).  
 > * Fixture, programación de partidos, aviso de turnos insuficientes y ajustes manuales por el dueño (RF-23, RF-24, RF-32 a RF-34, RF-37 a RF-39).  
 > * Carga de resultados, cálculo de posiciones, avance en la llave y ranking (RF-25, RF-26).  
-> * Consulta pública de torneos y rankings (RF-27, RF-28).  
-> * Los cuatro requisitos no funcionales (RNF-01 a RNF-04) y las reglas RN-01 a RN-15.
+> * Consulta pública de torneos y rankings (RF-27, RF-28), y ranking del dueño (RF-40 a RF-42).  
+> * Los cuatro requisitos no funcionales (RNF-01 a RNF-04) y las reglas RN-01 a RN-16.
 
 ### **Fuera de alcance**
 
@@ -77,17 +78,18 @@ Cada requisito indica sus criterios de aceptación. Donde un criterio depende de
 > * Con sus credenciales, el dueño ingresa y ve solo sus propios circuitos, complejos, torneos y jugadores.  
 > * Sin sesión iniciada, las pantallas de gestión no son accesibles.
 
-**RF-02.** El dueño crea uno o más circuitos. Cada circuito define su categoría: pura (8va a 1ra) o suma.
+**RF-02.** El dueño crea uno o más circuitos. Cada circuito define su tipo (femenino, masculino o mixto) y su categoría: pura (8va a 1ra) o suma.
 
 > * El dueño puede crear más de un circuito.  
-> * Al crear un circuito debe elegir tipo pura o suma, y el valor: una categoría de 8va a 1ra, o un valor de suma (por ejemplo, 9).  
-> * No se puede guardar un circuito sin tipo y sin valor.  
-> * El tipo y el valor quedan visibles en el circuito.
+> * Al crear un circuito debe elegir el tipo (femenino, masculino o mixto), la categoría pura o suma, y el valor: una categoría de 8va a 1ra, o un valor de suma (por ejemplo, 9).  
+> * No se puede guardar un circuito sin tipo, sin categoría o sin valor.  
+> * El tipo no se puede cambiar después de crear el circuito, y sus torneos son siempre de ese tipo.  
+> * El tipo, la categoría y el valor quedan visibles en el circuito.
 
-**RF-03.** Cada circuito lleva tres rankings anuales: femenino, masculino y mixto.
+**RF-03.** Cada circuito lleva un ranking anual.
 
-> * Todo circuito nuevo tiene los tres rankings, inicialmente vacíos.  
-> * Los puntos de un torneo se registran solo en el ranking de su tipo (RN-14).
+> * Todo circuito nuevo tiene su ranking, inicialmente vacío.  
+> * Los puntos de un torneo suman solo en el ranking de su circuito (RN-14).
 
 **RF-29.** Los dueños se registran solos. El administrador general gestiona sus cuentas y puede suspenderlas.
 
@@ -110,10 +112,10 @@ Cada requisito indica sus criterios de aceptación. Donde un criterio depende de
 
 ### **4.3 Torneos**
 
-**RF-06.** El dueño crea torneos dentro de un circuito, indicando el tipo: femenino, masculino o mixto.
+**RF-06.** El dueño crea torneos dentro de un circuito. El torneo toma el tipo del circuito.
 
 > * El torneo se crea dentro de un circuito del dueño.  
-> * El tipo es obligatorio y solo admite femenino, masculino o mixto.
+> * El torneo es del mismo tipo que su circuito, y no se elige al crearlo (RF-02).
 
 **RF-07.** Al crear el torneo se elige su sede principal, y se pueden sumar otros complejos. Por defecto quedan seleccionadas todas las canchas de los complejos elegidos, y el dueño puede elegir solo algunas.
 
@@ -311,7 +313,7 @@ Cada requisito indica sus criterios de aceptación. Donde un criterio depende de
 
 > * Las posiciones de cada zona se calculan con los puntos y el desempate de la sección 7.2 del relevamiento.  
 > * Al terminar la zona, los clasificados aparecen en la llave, con los terceros y los bye según la sección 7.1.  
-> * Al terminar el torneo, cada jugador suma en el ranking del tipo del torneo los puntos de la instancia que alcanzó su pareja (sección 7.4).  
+> * Al terminar el torneo, cada jugador suma en el ranking anual de su circuito los puntos de la instancia que alcanzó su pareja (sección 7.4).  
 > * El ranking se ordena con el desempate de la sección 7.4.
 
 ### **4.9 Consulta pública**
@@ -324,31 +326,52 @@ Cada requisito indica sus criterios de aceptación. Donde un criterio depende de
 
 **RF-28.** Los visitantes consultan el ranking anual por jugador de cada circuito.
 
-> * Sin cuenta, el visitante ve el ranking de cada circuito por tipo: femenino, masculino y mixto.  
+> * Sin cuenta, el visitante ve el ranking anual de cada circuito, en su página pública.  
 > * Cada fila muestra jugador y puntos del año.  
-> * El visitante puede ver los rankings de años anteriores (RN-15).
+> * El visitante filtra el ranking solo por año, y puede ver los de años anteriores (RN-15).
+
+### **4.10 Rankings**
+
+**RF-40.** El dueño consulta los rankings de sus circuitos desde el menú lateral, en la pantalla Ranking.
+
+> * La pantalla Ranking está en el menú lateral y muestra solo los circuitos del dueño.  
+> * Los circuitos se agrupan por tipo: femenino, masculino y mixto.  
+> * El ranking se filtra solo por año.
+
+**RF-41.** En el ranking, el jugador cuya categoría cambió en el año se muestra en rojo, con "Ascendido a <categoría>" o "Descendido a <categoría>".
+
+> * Se compara su categoría actual con la que tenía al terminar su primer torneo del año en ese circuito (RN-16).  
+> * Si la categoría actual es más alta, dice "Ascendido a"; si es más baja, "Descendido a".  
+> * Lo ven el dueño (RF-40) y el visitante (RF-28).  
+> * Los jugadores que no cambiaron de categoría se muestran sin marca.
+
+**RF-42.** Desde el ranking se puede ver, para cada jugador, los torneos de ese circuito y año en los que sumó, con los puntos de cada uno.
+
+> * Lo pueden ver el dueño (RF-40) y el visitante (RF-28).  
+> * El detalle muestra cada torneo con sus puntos y el total del año.
 
 ## **5\. Reglas de negocio**
 
-Las reglas de negocio están en la sección 6 del relevamiento (RN-01 a RN-15) y las reglas de competencia en su sección 7 (zonas, clasificación, puntos, desempate, formato de partido y puntaje del ranking). El relevamiento es la fuente: si hay diferencias, vale lo que dice el relevamiento. La tabla indica dónde se usa cada regla.
+Las reglas de negocio están en la sección 6 del relevamiento (RN-01 a RN-16) y las reglas de competencia en su sección 7 (zonas, clasificación, puntos, desempate, formato de partido y puntaje del ranking). El relevamiento es la fuente: si hay diferencias, vale lo que dice el relevamiento. La tabla indica dónde se usa cada regla.
 
 | Regla | Tema | Requisitos que la usan |
 | :---- | :---- | :---- |
-| RN-01 | Orden de las categorías | RF-02, RF-13, RF-15 |
+| RN-01 | Orden de las categorías | RF-02, RF-13, RF-15, RF-41 |
 | RN-02 | Circuito de categoría pura o suma | RF-02, RF-15 |
 | RN-03 | Elegibilidad en categoría suma | RF-15 |
-| RN-04 | Tipos de torneo | RF-06, RF-15 |
+| RN-04 | Tipos de circuito y de torneo | RF-02, RF-06, RF-15 |
 | RN-05 | Hándicap de mujeres en torneos masculinos de categoría pura | RF-15 |
 | RN-06 | Sin hándicap en torneos de suma | RF-15 |
-| RN-07 | Ranking por circuito y por jugador | RF-03, RF-26, RF-28 |
+| RN-07 | Ranking por circuito y por jugador | RF-03, RF-26, RF-28, RF-40, RF-42 |
 | RN-08 | Un jugador en una sola pareja por torneo | RF-15, RF-17 |
 | RN-09 | Jugadores de categoría más baja en circuitos de categoría pura | RF-15 |
 | RN-10 | Parejas mixtas | RF-15 |
 | RN-11 | Categoría declarada por jugador nuevo | RF-13, RF-22 |
 | RN-12 | Categoría propia de cada dueño | RF-12, RF-21, RF-22 |
 | RN-13 | Un hombre no juega torneos femeninos | RF-15 |
-| RN-14 | Puntos solo en el ranking del tipo del torneo | RF-03, RF-26 |
-| RN-15 | Reinicio de rankings el 1 de enero | RF-28 |
+| RN-14 | Puntos solo en el ranking de su circuito | RF-03, RF-26 |
+| RN-15 | Reinicio de rankings el 1 de enero | RF-28, RF-40 |
+| RN-16 | Ascensos y descensos en el ranking | RF-41 |
 
 Para el fixture, la clasificación, los puntos y el ranking, los criterios de RF-23, RF-25 y RF-26 remiten a la sección 7 del relevamiento.
 
@@ -381,9 +404,9 @@ Para el fixture, la clasificación, los puntos y el ranking, los criterios de RF
 ### **7.1 Crear y abrir un torneo**
 
 > 1. El dueño ingresa a su cuenta.  
-> 2. Elige un circuito, o lo crea indicando categoría pura o suma.  
+> 2. Elige un circuito, o lo crea indicando su tipo (femenino, masculino o mixto) y su categoría pura o suma.  
 > 3. Si hace falta, da de alta el complejo y sus canchas.  
-> 4. Crea el torneo e indica el tipo: femenino, masculino o mixto.  
+> 4. Crea el torneo, que toma el tipo del circuito.  
 > 5. Elige la sede principal y, si quiere, otros complejos. Quedan marcadas todas sus canchas y puede desmarcar algunas.  
 > 6. Carga el cupo máximo de parejas y la fecha de cierre de la inscripción.  
 > 7. Carga los días de juego y la franja horaria de cada uno. Si los turnos no alcanzan, el sistema avisa.  
@@ -426,8 +449,8 @@ Para el fixture, la clasificación, los puntos y el ranking, los criterios de RF
 > 1. El visitante abre el link del torneo o del circuito en su celular, sin crear cuenta.  
 > 2. Ve las zonas con sus resultados y posiciones.  
 > 3. Ve la llave de eliminación.  
-> 4. Abre el ranking anual del circuito y elige femenino, masculino o mixto.  
-> 5. Si quiere, consulta el ranking de un año anterior.
+> 4. Abre el ranking anual del circuito y elige el año.  
+> 5. Ve los puntos de cada jugador, con las marcas de ascenso o descenso, y abre el detalle de los torneos en los que sumó.
 
 ## **8\. Riesgos y supuestos**
 
@@ -477,3 +500,9 @@ El relevamiento no define estos casos. Se resuelven así:
 > * **Contraseña:** el dueño puede recuperarla por mail.  
 > * **Administrador general:** su cuenta se crea al instalar el sistema. Desde su pantalla gestiona y suspende las cuentas de los dueños.  
 > * **Cuenta suspendida:** el dueño no puede ingresar y sus inscripciones abiertas se cierran. Los torneos y rankings siguen visibles.
+
+### **Circuitos y rankings**
+
+> * **Tipo fijo:** el tipo de un circuito se elige al crearlo y no cambia. Todos sus torneos son de ese tipo.  
+> * **Un ranking por circuito:** los puntos de cada torneo suman en el ranking anual de su circuito. El ranking del año se consulta sin separar por tipo.  
+> * **Migración de circuitos existentes:** un circuito con torneos de varios tipos se separa en un circuito por tipo. El original queda con el tipo de la mayoría de sus torneos y conserva nombre y dirección pública. Los nuevos agregan el tipo al nombre y a la dirección (por ejemplo, "norte-6ta-mixto"), y se llevan sus torneos con sus puntos. Un circuito sin torneos queda como masculino.

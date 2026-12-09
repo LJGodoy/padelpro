@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import {
-  aIsoArgentina,
   type CircuitoPublico,
-  type FilaRanking,
+  type Ranking,
   type RankingFiltro,
   type TorneoPublico,
+  type TorneosDelJugador,
 } from '@padelpro/shared';
 import { ErrorApi } from '../../common/error-api';
 import { FixtureService } from '../fixture/fixture.service';
 import { estadoEfectivo } from '../torneos/estados';
 import { TorneosService } from '../torneos/torneos.service';
+import { RankingService } from '../ranking/ranking.service';
 import { PublicoRepositorio } from './publico.repositorio';
 
 // Consulta pública (P-12, CU-16): sin sesión, y sin datos de contacto de los jugadores.
@@ -19,6 +20,7 @@ export class PublicoService {
     private readonly repo: PublicoRepositorio,
     private readonly torneos: TorneosService,
     private readonly fixture: FixtureService,
+    private readonly rankings: RankingService,
   ) {}
 
   // El fixture se muestra desde que el torneo empieza.
@@ -33,7 +35,7 @@ export class PublicoService {
     const { id, torneos, ...circuito } = await this.circuitoOFalla(slug);
     return {
       ...circuito,
-      aniosRanking: await this.repo.anios(id),
+      aniosRanking: await this.rankings.anios(id),
       torneos: torneos.map((t) => ({
         codigo: t.codigoPublico!, // los que no son borrador siempre lo tienen
         nombre: t.nombre,
@@ -43,24 +45,18 @@ export class PublicoService {
     };
   }
 
-  // Sin año, el año en curso en Argentina. Los empatados comparten puesto (lo da la vista).
-  async ranking(
-    slug: string,
-    { tipo, anio }: RankingFiltro,
-    ahora = new Date(),
-  ): Promise<FilaRanking[]> {
+  async ranking(slug: string, filtro: RankingFiltro): Promise<Ranking> {
     const { id } = await this.circuitoOFalla(slug);
-    const filas = await this.repo.ranking(
-      id,
-      tipo,
-      anio ?? Number(aIsoArgentina(ahora).slice(0, 4)),
-    );
-    return filas.sort(
-      (a, b) =>
-        a.puesto - b.puesto ||
-        a.apellido.localeCompare(b.apellido) ||
-        a.nombre.localeCompare(b.nombre),
-    );
+    return this.rankings.ranking(id, filtro);
+  }
+
+  async torneosDelJugador(
+    slug: string,
+    jugadorId: string,
+    filtro: RankingFiltro,
+  ): Promise<TorneosDelJugador> {
+    const { id } = await this.circuitoOFalla(slug);
+    return this.rankings.torneosDelJugador(id, jugadorId, filtro);
   }
 
   private async circuitoOFalla(slug: string) {
