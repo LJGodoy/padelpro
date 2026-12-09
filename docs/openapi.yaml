@@ -524,6 +524,112 @@ paths:
                 $ref: "#/components/schemas/Error"
       security:
         - sesion: []
+  /circuitos/{id}/ranking:
+    get:
+      tags:
+        - circuitos
+      operationId: verRankingCircuito
+      summary: Muestra el ranking del circuito en un año.
+      x-requisitos:
+        - RF-03
+        - RF-28
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: anio
+          in: query
+          required: false
+          description: Sin anio, el año en curso en Argentina.
+          schema:
+            type: integer
+            minimum: 2026
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ranking"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
+  /circuitos/{id}/ranking/{jugadorId}:
+    get:
+      tags:
+        - circuitos
+      operationId: verTorneosDelJugador
+      summary: Muestra los torneos del año en los que el jugador sumó puntos en el circuito.
+      x-requisitos:
+        - RF-03
+        - RF-28
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: jugadorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: anio
+          in: query
+          required: false
+          description: Sin anio, el año en curso en Argentina.
+          schema:
+            type: integer
+            minimum: 2026
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TorneosDelJugador"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: NO_AUTENTICADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - sesion: []
   /complejos:
     get:
       tags:
@@ -1009,7 +1115,7 @@ paths:
       tags:
         - torneos
       operationId: editarTorneo
-      summary: Cambia los datos del torneo. El tipo y el circuito, solo en borrador. El resto, hasta que empieza. El cupo no puede quedar por debajo de las parejas confirmadas.
+      summary: Cambia los datos del torneo. El circuito, solo en borrador (el torneo toma su tipo). El resto, hasta que empieza. El cupo no puede quedar por debajo de las parejas confirmadas.
       x-requisitos:
         - RF-07
         - RF-08
@@ -1040,12 +1146,6 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 100
-                tipo:
-                  type: string
-                  enum:
-                    - FEMENINO
-                    - MASCULINO
-                    - MIXTO
                 cupoParejas:
                   type: integer
                   minimum: 3
@@ -2125,7 +2225,7 @@ paths:
       tags:
         - publico
       operationId: verRanking
-      summary: Muestra el ranking de un tipo y un año.
+      summary: Muestra el ranking del circuito en un año.
       x-requisitos:
         - RF-03
         - RF-28
@@ -2135,18 +2235,10 @@ paths:
           required: true
           schema:
             type: string
-        - name: tipo
-          in: query
-          required: true
-          schema:
-            type: string
-            enum:
-              - FEMENINO
-              - MASCULINO
-              - MIXTO
         - name: anio
           in: query
           required: false
+          description: Sin anio, el año en curso en Argentina.
           schema:
             type: integer
             minimum: 2026
@@ -2156,9 +2248,55 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/FilaRanking"
+                $ref: "#/components/schemas/Ranking"
+        "400":
+          description: VALIDACION
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NO_ENCONTRADO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security: []
+  /publico/circuitos/{slug}/ranking/{jugadorId}:
+    get:
+      tags:
+        - publico
+      operationId: verTorneosDelJugadorPublico
+      summary: Muestra los torneos del año en los que el jugador sumó puntos en el circuito.
+      x-requisitos:
+        - RF-03
+        - RF-28
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: jugadorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: anio
+          in: query
+          required: false
+          description: Sin anio, el año en curso en Argentina.
+          schema:
+            type: integer
+            minimum: 2026
+      responses:
+        "200":
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TorneosDelJugador"
         "400":
           description: VALIDACION
           content:
@@ -2546,6 +2684,13 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        tipo:
+          type: string
+          description: Lo heredan sus torneos. No se cambia después.
+          enum:
+            - FEMENINO
+            - MASCULINO
+            - MIXTO
         tipoCategoria:
           type: string
           enum:
@@ -2558,6 +2703,7 @@ components:
           description: "Pura: 1 a 8. Suma: 2 a 16."
       required:
         - nombre
+        - tipo
         - tipoCategoria
         - valorCategoria
     Circuito:
@@ -2570,6 +2716,12 @@ components:
           type: string
         slug:
           type: string
+        tipo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+            - MIXTO
         tipoCategoria:
           type: string
           enum:
@@ -2581,6 +2733,7 @@ components:
         - id
         - nombre
         - slug
+        - tipo
         - tipoCategoria
         - valorCategoria
     Cancha:
@@ -2738,6 +2891,7 @@ components:
         - fin
     TorneoEntrada:
       type: object
+      description: Sin tipo, el torneo toma el de su circuito.
       properties:
         circuitoId:
           type: string
@@ -2750,12 +2904,6 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-        tipo:
-          type: string
-          enum:
-            - FEMENINO
-            - MASCULINO
-            - MIXTO
         cupoParejas:
           type: integer
           minimum: 3
@@ -2779,7 +2927,6 @@ components:
         - circuitoId
         - complejoId
         - nombre
-        - tipo
         - cupoParejas
         - inscripcionCierraEn
         - jornadas
@@ -3207,7 +3354,11 @@ components:
         - tipo
     FilaRanking:
       type: object
+      description: Los empatados en todo comparten el puesto. Sin DNI ni teléfono (RNF-04).
       properties:
+        jugadorId:
+          type: string
+          format: uuid
         puesto:
           type: integer
         nombre:
@@ -3220,18 +3371,111 @@ components:
           type: integer
         finales:
           type: integer
+        cambio:
+          type: object
+          nullable: true
+          description: "Compara la categoría al terminar su primer torneo del año en el circuito con la de hoy. 1 es la más alta: bajar el número es ascender."
+          properties:
+            sentido:
+              type: string
+              enum:
+                - ASCENDIDO
+                - DESCENDIDO
+            categoria:
+              type: integer
+              description: La categoría actual.
+          required:
+            - sentido
+            - categoria
       required:
+        - jugadorId
         - puesto
         - nombre
         - apellido
         - puntos
         - titulos
         - finales
+        - cambio
+    Ranking:
+      type: object
+      properties:
+        anio:
+          type: integer
+        anios:
+          type: array
+          description: Los años con puntos en el circuito, del más nuevo al más viejo.
+          items:
+            type: integer
+        filas:
+          type: array
+          description: Por puesto, apellido y nombre.
+          items:
+            $ref: "#/components/schemas/FilaRanking"
+      required:
+        - anio
+        - anios
+        - filas
+    TorneosDelJugador:
+      type: object
+      properties:
+        anio:
+          type: integer
+        nombre:
+          type: string
+        apellido:
+          type: string
+        puntos:
+          type: integer
+          description: La suma de los torneos.
+        torneos:
+          type: array
+          description: Por fecha de finalización, del más viejo al más nuevo.
+          items:
+            type: object
+            properties:
+              nombre:
+                type: string
+              codigo:
+                type: string
+                nullable: true
+              finalizadoEn:
+                type: string
+                format: date-time
+              instancia:
+                type: string
+                enum:
+                  - CAMPEON
+                  - FINALISTA
+                  - SEMIFINAL
+                  - CUARTOS
+                  - OCTAVOS
+                  - DIECISEISAVOS
+                  - ZONA
+              puntos:
+                type: integer
+            required:
+              - nombre
+              - codigo
+              - finalizadoEn
+              - instancia
+              - puntos
+      required:
+        - anio
+        - nombre
+        - apellido
+        - puntos
+        - torneos
     CircuitoPublico:
       type: object
       properties:
         nombre:
           type: string
+        tipo:
+          type: string
+          enum:
+            - FEMENINO
+            - MASCULINO
+            - MIXTO
         tipoCategoria:
           type: string
           enum:
@@ -3274,6 +3518,7 @@ components:
               - estado
       required:
         - nombre
+        - tipo
         - tipoCategoria
         - valorCategoria
         - aniosRanking

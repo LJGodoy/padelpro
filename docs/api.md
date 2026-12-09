@@ -48,6 +48,8 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | GET /circuitos | Lista los circuitos del dueño. | RF-02 |
 | POST /circuitos | Crea un circuito. | RF-02, RF-03 |
 | PATCH /circuitos/{id} | Cambia el nombre. | RF-02 |
+| GET /circuitos/{id}/ranking | Muestra el ranking del circuito en un año. | RF-03, RF-28 |
+| GET /circuitos/{id}/ranking/{jugadorId} | Muestra los torneos del año en los que el jugador sumó puntos en el circuito. | RF-03, RF-28 |
 | GET /complejos | Lista los complejos del dueño, con sus canchas. | RF-04, RF-05 |
 | POST /complejos | Crea un complejo. | RF-04 |
 | PATCH /complejos/{id} | Cambia el nombre y la dirección. | RF-04 |
@@ -66,9 +68,9 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | Operación | Qué hace | Requisitos |
 | :---- | :---- | :---- |
 | GET /torneos | Lista los torneos del dueño. | RF-06, RF-35 |
-| POST /torneos | Crea el torneo en borrador. Avisa si los turnos no alcanzan. | RF-06, RF-07, RF-08, RF-31, RF-32 |
+| POST /torneos | Crea el torneo en borrador, con el tipo de su circuito. Avisa si los turnos no alcanzan. | RF-06, RF-07, RF-08, RF-31, RF-32 |
 | GET /torneos/{id} | Muestra un torneo. | RF-35 |
-| PATCH /torneos/{id} | Cambia los datos del torneo. El tipo y el circuito, solo en borrador. El resto, hasta que empieza. El cupo no puede quedar por debajo de las parejas confirmadas. | RF-07, RF-08, RF-31, RF-32 |
+| PATCH /torneos/{id} | Cambia los datos del torneo. El circuito, solo en borrador, y el torneo toma su tipo. El resto, hasta que empieza. El cupo no puede quedar por debajo de las parejas confirmadas. | RF-07, RF-08, RF-31, RF-32 |
 | PUT /torneos/{id}/banner | Sube o cambia el banner. Es una imagen JPEG de hasta 500 KB. | RF-36 |
 | DELETE /torneos/{id}/banner | Quita el banner. | RF-36 |
 | POST /torneos/{id}/abrir-inscripcion | Abre la inscripción y crea el link público. También la reabre, con otra fecha de cierre, y en ese caso borra el fixture. | RF-09, RF-31, RF-35 |
@@ -126,7 +128,7 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 > * POST /torneos/{id}/fixture vuelve a sortear el torneo pedido y arma también los torneos del grupo que todavía no tienen fixture. Los avisos de la respuesta son los del cálculo de horarios. En GET se recalculan solo TURNOS\_INSUFICIENTES, FUERA\_DE\_SEDE y PARTIDOS\_SUPERPUESTOS.
 > * Mientras se arma, se bloquean todos los torneos del dueño, siempre en el mismo orden.
 > * El detalle de INSCRIPCIONES\_ABIERTAS y de FALTAN\_PAREJAS trae un elemento por torneo: `field` es el id del torneo y `message` lo nombra. Con el torneo pedido en borrador, en juego, finalizado o cancelado responde 409 ESTADO\_INVALIDO.
-> * Las zonas se ordenan por los puntos del ranking (vista ranking) del circuito, el tipo y el año de la última jornada. Mientras no haya torneos finalizados, todas suman 0 y decide el sorteo.
+> * Las zonas se ordenan por los puntos del ranking (vista ranking) del circuito y el año de la última jornada. Mientras no haya torneos finalizados, todas suman 0 y decide el sorteo.
 > * POST /torneos/{id}/fixture/intercambio responde 404 NO\_ENCONTRADO si una pareja no es del torneo, 400 VALIDACION si son la misma y 409 ESTADO\_INVALIDO si alguna no está en el fixture o el torneo ya empezó.
 > * PATCH /partidos/{id} necesita `canchaId` o `inicio`. La cancha tiene que ser del torneo (si no, 400 VALIDACION en `canchaId`). Se puede usar hasta que el torneo finaliza o se cancela. Avisa PARTIDOS\_SUPERPUESTOS si queda a menos de 90 minutos de otro partido en la misma cancha o con algún jugador en común, aunque sea de otro torneo del dueño.
 > * POST /torneos/{id}/iniciar responde 409 ESTADO\_INVALIDO sin fixture o con el fixture desactualizado.
@@ -148,7 +150,8 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 | Operación | Qué hace | Requisitos |
 | :---- | :---- | :---- |
 | GET /publico/circuitos/{slug} | Muestra un circuito y sus torneos, sin los borradores. | RF-28, RF-27 |
-| GET /publico/circuitos/{slug}/ranking | Muestra el ranking de un tipo y un año. | RF-03, RF-28 |
+| GET /publico/circuitos/{slug}/ranking | Muestra el ranking del circuito en un año. | RF-03, RF-28 |
+| GET /publico/circuitos/{slug}/ranking/{jugadorId} | Muestra los torneos del año en los que el jugador sumó puntos en el circuito. | RF-03, RF-28 |
 | GET /publico/torneos/{codigo} | Muestra el torneo, sus zonas y su llave. | RF-09, RF-27 |
 | GET /publico/banners/{id} | Devuelve la imagen del banner. Cada imagen nueva tiene otra dirección. | RF-36 |
 | POST /publico/torneos/{codigo}/buscar-jugador | Busca un DNI en el listado del dueño. Devuelve el nombre y la inicial del apellido. | RF-12 |
@@ -169,6 +172,14 @@ Lista las 48 operaciones que ofrece el servidor. El detalle de los datos que rec
 > * GET /publico/torneos/{codigo} trae el fixture desde que el torneo está en juego, y `null` antes. En la consulta pública, `avisos`, `canchas` y `torneosAfectados` van vacíos y `desactualizado` es `false`.
 > * GET /publico/circuitos/{slug}/ranking sin `anio` usa el año en curso. `aniosRanking` lista, de mayor a menor, los años con puntos.
 > * Un circuito cuyo dueño está suspendido sigue visible (CU-17).
+
+> **Precisiones del ranking por circuito (9 de diciembre de 2026):**
+>
+> * Cada circuito tiene un `tipo` (FEMENINO, MASCULINO o MIXTO) que se elige al crearlo y no cambia; sus torneos lo heredan. Circuito y CircuitoPublico lo devuelven.
+> * Por eso el ranking de un circuito es uno solo por año. GET /circuitos/{id}/ranking (dueño) y GET /publico/circuitos/{slug}/ranking responden lo mismo: `{ anio, anios, filas }`. Sin `anio` usan el año en curso en Argentina; `anios` lista, de mayor a menor, los años con puntos; las filas van por puesto, apellido y nombre. Un circuito de otro dueño o inexistente responde 404 NO\_ENCONTRADO.
+> * Cada fila trae `jugadorId` y `cambio`: se compara la categoría que el jugador tenía al finalizar su primer torneo del año en el circuito (reconstruida con el historial de categorías) con la de hoy. Si bajó el número, `{ sentido: "ASCENDIDO", categoria }`; si subió, `"DESCENDIDO"`; si es la misma, `null`.
+> * GET .../ranking/{jugadorId}?anio= devuelve `{ anio, nombre, apellido, puntos, torneos }`: los torneos finalizados del circuito y el año donde sumó puntos, del más viejo al más nuevo, con `nombre`, `codigo`, `finalizadoEn`, `instancia` y `puntos`; `puntos` es la suma. Si el jugador no sumó puntos ese año en ese circuito responde 404 NO\_ENCONTRADO.
+> * La versión pública se sirve con el mismo `Cache-Control` que el resto de /publico, y nunca lleva DNI ni teléfono (RNF-04).
 
 > **Precisiones de P-13 (7 de diciembre de 2026):**
 >
