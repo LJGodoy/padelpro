@@ -94,8 +94,11 @@ test('2. el dueño crea el circuito y el torneo, carga las parejas y arma el fix
   await expect(page.getByText('Todavía no hay fixture armado.')).toBeVisible();
   await page.getByRole('button', { name: 'Armar fixture' }).click();
   await confirmarDialogo(page, 'Armar fixture');
+  // Se ve una zona por vez: las demás y la llave se eligen arriba.
   await expect(page.getByRole('heading', { name: 'Zona A' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zona B' }).click();
   await expect(page.getByRole('heading', { name: 'Zona B' })).toBeVisible();
+  await page.getByRole('button', { name: 'Llave' }).click();
   await expect(page.getByRole('heading', { name: 'Llave' })).toBeVisible();
 });
 
@@ -175,12 +178,12 @@ test('4. cualquiera ve las zonas, la llave y el ranking sin ingresar', async ({ 
   await page.getByRole('link', { name: 'Ver torneos y ranking del circuito' }).click();
   await expect(page).toHaveURL(new RegExp(`/c/${datos.slug}$`));
   await expect(page.getByRole('link', { name: /Torneo Recorrido/ })).toBeVisible();
-  const filas = page.getByRole('table', { name: /^Ranking Masculino/ }).locator('tbody tr');
-  for (const [i, nombre] of datos.campeon.entries()) {
-    const celdas = filas.nth(i).getByRole('cell');
-    await expect(celdas.nth(0)).toHaveText('1');
-    await expect(celdas.nth(1)).toHaveText(nombre);
-    await expect(celdas.nth(2)).not.toHaveText('0');
-    await expect(celdas.nth(3)).toHaveText('1');
+  // Los primeros van en el podio, con su puesto, sus títulos y sus puntos.
+  const podio = page.getByRole('list', { name: /^Podio Masculino/ });
+  for (const nombre of datos.campeon) {
+    const tarjeta = podio.getByRole('listitem').filter({ hasText: nombre });
+    await expect(tarjeta).toContainText(/^1/);
+    await expect(tarjeta).toContainText('1 título');
+    await expect(tarjeta).not.toContainText(/(^|\D)0 pts/);
   }
 });

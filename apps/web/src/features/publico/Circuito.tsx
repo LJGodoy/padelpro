@@ -17,9 +17,9 @@ import type { CircuitoPublico } from '@padelpro/shared';
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Los primeros del ranking en tarjetas de tinta; el que va primero lleva la posición en pelota. */
-function Podio({ filas }: { filas: FilaRanking[] }) {
+function Podio({ filas, nombre }: { filas: FilaRanking[]; nombre: string }) {
   return (
-    <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+    <ol aria-label={nombre} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
       {filas.map((f, i) => (
         <li
           key={i}
@@ -104,7 +104,10 @@ function Ranking({ slug, circuito }: { slug: string; circuito: CircuitoPublico }
             const resto = filas.slice(enPodio);
             return (
               <div className="grid gap-4">
-                <Podio filas={filas.slice(0, enPodio)} />
+                <Podio
+                  filas={filas.slice(0, enPodio)}
+                  nombre={`Podio ${nombreTipo[tipo]} ${anio}`}
+                />
                 {resto.length > 0 && (
                   <table className="w-full table-fixed text-aclaracion">
                     <caption className="sr-only">
