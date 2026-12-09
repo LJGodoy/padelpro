@@ -31,6 +31,35 @@
       "env": {
         "VITE_API_PROXY": "https://padelpro-lac.vercel.app"
       }
+    },
+    {
+      "name": "api-vista",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@padelpro/api", "exec", "nest", "start"],
+      "port": 3190,
+      "env": {
+        "DATABASE_URL": "postgresql://padelpro:padelpro@localhost:5440/padelpro_vista",
+        "DATABASE_URL_UNPOOLED": "postgresql://padelpro:padelpro@localhost:5440/padelpro_vista",
+        "JWT_ACCESS_SECRET": "secreto-solo-para-la-vista-local",
+        "PORT": "3190"
+      }
+    },
+    {
+      "name": "web-vista",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@padelpro/web",
+        "exec",
+        "vite",
+        "--port",
+        "5275",
+        "--strictPort"
+      ],
+      "port": 5275,
+      "env": {
+        "VITE_API_PROXY": "http://localhost:3190"
+      }
     }
   ]
 }
