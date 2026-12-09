@@ -41,7 +41,7 @@ test('2. el dueño crea el circuito y el torneo, carga las parejas y arma el fix
   }
 
   // Circuito puro de 6ta.
-  await page.getByRole('link', { name: 'Volver a mis circuitos' }).click();
+  await page.getByRole('link', { name: 'Mis circuitos' }).click();
   await page.getByRole('button', { name: 'Nuevo circuito' }).click();
   await page.getByLabel('Nombre del circuito').fill('Circuito Recorrido');
   await page.getByLabel(/^Valor/).fill('6');

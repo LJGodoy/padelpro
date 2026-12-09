@@ -14,6 +14,14 @@ export default defineConfig({
     },
   },
   // VITE_API_PROXY lo usa e2e para apuntar a su propia API.
-  server: { proxy: { '/api/v1': process.env.VITE_API_PROXY ?? 'http://localhost:3000' } },
+  // changeOrigin para poder apuntar a una API publicada (Vercel enruta por el Host).
+  server: {
+    proxy: {
+      '/api/v1': {
+        target: process.env.VITE_API_PROXY ?? 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
+  },
   test: { environment: 'jsdom', setupFiles: ['./src/pruebas.ts'], include: ['src/**/*.test.tsx'] },
 });

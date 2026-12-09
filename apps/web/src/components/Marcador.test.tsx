@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { CanchaConPartido } from './CanchaConPartido';
+import { Marcador } from './Marcador';
 
 it('jugado: el ganador va en negrita y con la pelota, el otro no', () => {
   render(
-    <CanchaConPartido
+    <Marcador
       parejaA="Ruiz y Peralta"
       parejaB="Sosa y Medina"
       resultado={{ ganador: 'b', puntosA: [4, 6, 3], puntosB: [6, 2, 6] }}
@@ -20,14 +20,15 @@ it('jugado: el ganador va en negrita y con la pelota, el otro no', () => {
 
 it('sin jugar: muestra día, hora y cancha, y el complejo si hay varios', () => {
   render(
-    <CanchaConPartido
+    <Marcador
       parejaA="Paz y Soto"
       parejaB="Ibarra y Cruz"
       programa={{ dia: 'Sáb', hora: '18:00', cancha: 'Cancha 2', complejo: 'Los Aromos' }}
     />,
   );
-  expect(screen.getByText('Sáb 18:00')).toBeInTheDocument();
+  expect(screen.getByText('Sáb')).toBeInTheDocument();
+  expect(screen.getByText('18:00')).toBeInTheDocument();
   expect(screen.getByText('Cancha 2')).toBeInTheDocument();
-  expect(screen.getByText('Los Aromos')).toBeInTheDocument();
+  expect(screen.getByText(', Los Aromos')).toBeInTheDocument();
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });

@@ -26,7 +26,7 @@ const esquemaNuevo = jugadorSoyNuevoSchema.omit({ tipo: true });
 const nombreSexo = { FEMENINO: 'Femenino', MASCULINO: 'Masculino' } as const;
 
 const alternar = (activo: boolean) =>
-  `flex min-h-[50px] w-full items-center justify-center rounded-lg border border-verde-oscuro px-4 text-boton ${activo ? 'bg-verde-oscuro text-blanco' : 'bg-blanco text-verde-oscuro'}`;
+  `flex min-h-[50px] w-full items-center justify-center rounded-md border-[1.5px] border-tinta px-4 text-boton ${activo ? 'bg-tinta text-blanco' : 'bg-blanco text-tinta'}`;
 
 /** RF-12: DNI, buscar, y confirmar que el nombre que aparece es el propio. */
 function YaJugue({
@@ -91,7 +91,7 @@ function YaJugue({
         </Boton>
       </form>
       {noEsta && (
-        <div role="alert" className="mt-3 rounded-lg border-2 border-rojo p-3">
+        <div role="alert" className="mt-3 rounded-md border-2 border-rojo bg-blanco p-3">
           <p className="font-bold text-rojo">No encontramos ese DNI en el listado.</p>
           <p className="mb-3">
             Si es la primera vez que jugás con este organizador, cargá tus datos.
@@ -102,7 +102,7 @@ function YaJugue({
         </div>
       )}
       {encontrado && (
-        <div role="status" className="mt-3 rounded-lg border border-verde-oscuro p-3">
+        <div role="status" className="mt-3 rounded-md border-[1.5px] border-tinta bg-blanco p-3">
           <p className="mb-3">
             ¿Sos <b>{`${encontrado.nombre} ${encontrado.inicialApellido}.`}</b>?
           </p>
@@ -233,8 +233,11 @@ export function Jugador({
   };
 
   return (
-    <section aria-labelledby={`jugador-${n}`}>
-      <h2 id={`jugador-${n}`} className="text-subtitulo">
+    <section
+      aria-labelledby={`jugador-${n}`}
+      className="rounded-lg border border-regla bg-hoja p-4"
+    >
+      <h2 id={`jugador-${n}`} className="titular text-[1.6rem]">
         {titulo}
       </h2>
       {listo ? (
@@ -242,7 +245,7 @@ export function Jugador({
           <span className="text-resultado font-bold">{listo.etiqueta}</span>
           <button
             type="button"
-            className="inline-flex min-h-11 items-center px-1 text-verde-oscuro underline"
+            className="inline-flex min-h-11 items-center px-1 text-tinta underline"
             onClick={alCambiar}
           >
             Cambiar<span className="sr-only"> el {titulo.toLowerCase()}</span>
@@ -286,7 +289,7 @@ export function Jugador({
         </>
       )}
       {problema && (
-        <div role="alert" className="mt-3 rounded-lg border-2 border-rojo p-3">
+        <div role="alert" className="mt-3 rounded-md border-2 border-rojo bg-blanco p-3">
           <p className="font-bold text-rojo">{problema.mensaje}</p>
           {problema.codigo === 'DNI_EN_LISTADO' && listo && (
             <Boton

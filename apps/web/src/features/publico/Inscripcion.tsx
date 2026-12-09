@@ -8,20 +8,16 @@ import { Titulo } from '../../components/Titulo';
 import { AvisoError, Enlace } from '../cuentas/formulario';
 import { aErrorApi, inscribirPareja } from './api';
 import { ConTorneo } from './ConTorneo';
+import { EncabezadoPublico } from './Encabezado';
 import { Jugador } from './Jugador';
 import type { JugadorListo, Problema } from './Jugador';
 
 function Marco({ torneo, children }: { torneo: TorneoPublico; children: ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-md">
+    <main>
       <Titulo texto={`Inscripción · ${torneo.nombre}`} />
-      <header className="bg-negro px-5 pb-[18px] pt-[22px] text-blanco">
-        <h1 tabIndex={-1} className="text-titulo outline-none font-stretch-[112%]">
-          Inscripción
-        </h1>
-        <p className="mt-2">{torneo.nombre}</p>
-      </header>
-      <div className="grid gap-6 px-5 py-6">{children}</div>
+      <EncabezadoPublico titulo="Inscripción" rotulo={torneo.nombre} ancho="angosto" />
+      <div className="mx-auto grid w-full max-w-xl gap-5 px-4 py-6 lg:px-8 lg:py-8">{children}</div>
     </main>
   );
 }
@@ -76,13 +72,18 @@ function Formulario({ torneo, codigo }: { torneo: TorneoPublico; codigo: string 
   if (resultado) {
     return (
       <Marco torneo={torneo}>
-        <section aria-labelledby="anotados" tabIndex={-1} ref={(el) => el?.focus()}>
-          <h2 id="anotados" className="text-subtitulo">
+        <section
+          aria-labelledby="anotados"
+          tabIndex={-1}
+          ref={(el) => el?.focus()}
+          className="rounded-lg border border-regla bg-hoja p-5 outline-none"
+        >
+          <h2 id="anotados" className="titular text-[1.9rem]">
             Tu pareja quedó anotada
           </h2>
           <p className="mt-2">El organizador los va a contactar para confirmar.</p>
           {resultado.listaDeEspera && (
-            <p className="mt-3 rounded-lg border-2 border-verde-oscuro p-3">
+            <p className="mt-3 rounded-md border-2 border-tinta bg-blanco p-3">
               <b>Quedaron en lista de espera:</b> el cupo ya estaba completo. El organizador los
               confirma si se libera un lugar.
             </p>
@@ -111,12 +112,12 @@ function Formulario({ torneo, codigo }: { torneo: TorneoPublico; codigo: string 
         );
       })}
       {cupoLleno && (
-        <p className="rounded-lg border-2 border-verde-oscuro p-3">
+        <p className="rounded-md border-2 border-tinta bg-blanco p-3">
           <b>El cupo está completo.</b> Si se inscriben, la pareja queda en lista de espera.
         </p>
       )}
       <div>
-        <p className="text-aclaracion text-secundario">
+        <p className="text-aclaracion text-tinta-2">
           Usamos tus datos para organizar el torneo. Solo se publican tu nombre y apellido.
         </p>
         <Boton
@@ -128,7 +129,7 @@ function Formulario({ torneo, codigo }: { torneo: TorneoPublico; codigo: string 
           Inscribirse
         </Boton>
         {(!uno || !dos) && (
-          <p className="mt-2 text-aclaracion text-secundario">
+          <p className="mt-2 text-aclaracion text-tinta-2">
             Se habilita cuando los dos jugadores estén cargados.
           </p>
         )}
@@ -145,7 +146,7 @@ export function Inscripcion() {
           <Formulario torneo={torneo} codigo={codigo} />
         ) : (
           <Marco torneo={torneo}>
-            <p role="status" className="rounded-lg border-2 border-negro p-3">
+            <p role="status" className="rounded-md border-2 border-tinta bg-blanco p-3">
               <b>La inscripción está cerrada.</b> Este torneo ya no recibe inscripciones.
             </p>
             <Enlace to={`/t/${codigo}`}>Volver al torneo</Enlace>

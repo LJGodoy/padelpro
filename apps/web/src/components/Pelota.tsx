@@ -5,8 +5,8 @@ interface Props {
   className?: string;
 }
 
-// Las costuras usan currentColor: blancas sobre verde, verde oscuro sobre fluo, según el contexto.
-export function Pelota({ tamano = 18, titulo, className = '' }: Props) {
+// Pelota amarilla con borde de tinta: se lee igual sobre papel, sobre tinta y sobre azul hondo.
+export function Pelota({ tamano = 12, titulo, className = '' }: Props) {
   return (
     <svg
       viewBox="-34 -34 68 68"
@@ -17,14 +17,16 @@ export function Pelota({ tamano = 18, titulo, className = '' }: Props) {
       aria-hidden={titulo ? undefined : true}
       className={`shrink-0 ${className}`}
     >
-      <circle r="33" fill="var(--color-fluo)" />
-      <path
-        d="M-24-22C-7-11-7 11-24 22M24-22C7-11 7 11 24 22"
-        stroke="currentColor"
-        strokeWidth="5"
-        fill="none"
-        strokeLinecap="round"
-      />
+      <circle r="30" fill="var(--color-pelota)" stroke="var(--color-tinta)" strokeWidth="6" />
+      {tamano > 24 && (
+        <path
+          d="M-21-19C-6-10-6 10-21 19M21-19C6-10 6 10 21 19"
+          stroke="var(--color-tinta)"
+          strokeWidth="4"
+          fill="none"
+          strokeLinecap="round"
+        />
+      )}
     </svg>
   );
 }

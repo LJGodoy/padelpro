@@ -30,28 +30,31 @@ function Opciones<T extends string | number>({
   valor,
   opciones,
   alElegir,
+  enColumnas = false,
 }: {
   leyenda: string;
   name: string;
   valor: T;
   opciones: { valor: T; texto: string }[];
   alElegir: (v: T) => void;
+  /** Una al lado de otra (para pocas opciones cortas). */
+  enColumnas?: boolean;
 }) {
   return (
     <fieldset className="mt-3">
-      <legend className="mb-1.5">{leyenda}</legend>
-      <div className="grid gap-2">
+      <legend className="rotulo mb-1.5 text-tinta-2">{leyenda}</legend>
+      <div className={`grid gap-2 ${enColumnas ? 'grid-cols-3' : ''}`}>
         {opciones.map((o) => (
           <label
             key={o.valor}
-            className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 ${valor === o.valor ? 'border-2 border-verde-oscuro bg-desactivado font-bold' : 'border-borde'}`}
+            className={`flex min-h-12 items-center gap-2.5 rounded-md border px-3 ${enColumnas ? 'flex-col justify-center gap-1 px-1.5 py-1.5 text-center' : ''} ${valor === o.valor ? 'border-2 border-tinta bg-apagado font-bold' : 'border-borde bg-blanco'}`}
           >
             <input
               type="radio"
               name={name}
               checked={valor === o.valor}
               onChange={() => alElegir(o.valor)}
-              className="size-5 accent-verde-oscuro"
+              className="size-5 shrink-0 accent-tinta"
             />
             {o.texto}
           </label>
@@ -65,9 +68,12 @@ function Opciones<T extends string | number>({
 export function CargarResultado({
   partido,
   alGuardar,
+  aspecto = 'franja',
 }: {
   partido: Partido;
   alGuardar: (fixture: Fixture) => void;
+  /** "franja": botón de la franja al pie de un marcador; "compacto": botón suelto en una fila. */
+  aspecto?: 'franja' | 'compacto';
 }) {
   const { pareja1, pareja2 } = partido;
   const [abierto, setAbierto] = useState(false);
@@ -149,7 +155,11 @@ export function CargarResultado({
             : `Cargar resultado del partido ${partido.numero}`
         }
         onClick={abrir}
-        className="min-h-11 shrink-0 font-bold text-verde-oscuro underline"
+        className={
+          aspecto === 'franja'
+            ? `min-h-11 flex-1 px-3 font-bold text-tinta ${corrige ? 'hover:bg-papel' : 'bg-pelota hover:brightness-95'}`
+            : `min-h-11 shrink-0 rounded-md border-[1.5px] border-tinta px-3 text-[0.9rem] font-bold text-tinta ${corrige ? '' : 'bg-pelota'}`
+        }
       >
         {corrige ? 'Corregir' : 'Cargar resultado'}
       </button>
@@ -182,7 +192,7 @@ export function CargarResultado({
             {errorLocal && (
               <p
                 role="alert"
-                className="mb-3 rounded-lg border-2 border-rojo p-3 font-bold text-rojo"
+                className="mb-3 rounded-md border-2 border-rojo p-3 font-bold text-rojo"
               >
                 {errorLocal}
               </p>
@@ -193,26 +203,36 @@ export function CargarResultado({
               valor={tipo}
               opciones={tipos}
               alElegir={cambiar(setTipo)}
+              enColumnas
             />
             {tipo === 'NORMAL' || tipo === 'ABANDONO' ? (
               <div className="mt-3">
                 {tipo === 'ABANDONO' && (
-                  <p className="mb-2 text-aclaracion text-secundario">
+                  <p className="mb-2 text-aclaracion text-tinta-2">
                     Cargá los sets jugados. El último es el set que estaba en juego, con los games
                     que había.
                   </p>
                 )}
-                <div className="grid grid-cols-[3.5rem_1fr_1fr] items-end gap-2 text-aclaracion font-bold">
-                  <span />
-                  <span className="break-words">{nombres[0]}</span>
-                  <span className="break-words">{nombres[1]}</span>
-                  {sets.slice(0, filas).map((s, i) => (
-                    <FilaSet
+                {/* Tablero: una fila por pareja y una columna por set, como el marcador del partido. */}
+                <div
+                  className={`grid items-center overflow-hidden rounded-lg border border-regla bg-hoja ${filas === 3 ? 'grid-cols-[minmax(0,1fr)_3.5rem_3.5rem_3.5rem]' : 'grid-cols-[minmax(0,1fr)_3.5rem_3.5rem]'}`}
+                >
+                  <span className="rotulo px-3 py-1.5 text-tinta-2">Pareja</span>
+                  {sets.slice(0, filas).map((_, i) => (
+                    <span
                       key={i}
-                      numero={i + 1}
-                      s={s}
+                      className="rotulo border-l border-regla-2 py-1.5 text-center text-tinta-2"
+                    >
+                      Set {i + 1}
+                    </span>
+                  ))}
+                  {[0, 1].map((lado) => (
+                    <FilaPareja
+                      key={lado}
+                      lado={lado as 0 | 1}
                       nombres={nombres}
-                      alCambiar={(l, t) => ponerGames(i, l, t)}
+                      sets={sets.slice(0, filas)}
+                      alCambiar={ponerGames}
                     />
                   ))}
                 </div>
@@ -231,7 +251,7 @@ export function CargarResultado({
               />
             )}
             {tipo === 'WO' && (
-              <p className="mt-2 text-aclaracion text-secundario">
+              <p className="mt-2 text-aclaracion text-tinta-2">
                 Se guarda 6-0 y 6-0 para la otra pareja.
               </p>
             )}
@@ -242,34 +262,40 @@ export function CargarResultado({
   );
 }
 
-function FilaSet({
-  numero,
-  s,
+/** La fila de una pareja en el tablero: su nombre y un casillero por set. */
+function FilaPareja({
+  lado,
   nombres,
+  sets,
   alCambiar,
 }: {
-  numero: number;
-  s: SetTexto;
+  lado: 0 | 1;
   nombres: string[];
-  alCambiar: (lado: 0 | 1, texto: string) => void;
+  sets: SetTexto[];
+  alCambiar: (set: number, lado: 0 | 1, texto: string) => void;
 }) {
-  const campo = (lado: 0 | 1) => (
-    <input
-      type="text"
-      inputMode="numeric"
-      maxLength={2}
-      autoComplete="off"
-      aria-label={`Set ${numero}, games de ${nombres[lado]}`}
-      value={s[lado]}
-      onChange={(e) => alCambiar(lado, e.target.value)}
-      className="min-h-12 w-full rounded-lg border border-borde bg-blanco text-center text-resultado font-bold"
-    />
-  );
   return (
     <>
-      <span className="pb-3">Set {numero}</span>
-      {campo(0)}
-      {campo(1)}
+      <span className="min-h-14 border-t border-regla-2 px-3 py-2 font-bold break-words">
+        {nombres[lado]}
+      </span>
+      {sets.map((s, i) => (
+        <span
+          key={i}
+          className="grid h-full place-items-center border-t border-l border-regla-2 p-1"
+        >
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={2}
+            autoComplete="off"
+            aria-label={`Set ${i + 1}, games de ${nombres[lado]}`}
+            value={s[lado]}
+            onChange={(e) => alCambiar(i, lado, e.target.value)}
+            className="cifra h-12 w-full rounded-md border border-borde bg-blanco text-center text-resultado-grande font-extrabold"
+          />
+        </span>
+      ))}
     </>
   );
 }

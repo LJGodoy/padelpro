@@ -4,7 +4,7 @@ import { ErrorApi } from '../../api/cliente';
 import { Boton } from '../../components/Boton';
 import { Carga } from '../../components/Carga';
 import { Dialogo } from '../../components/Dialogo';
-import { Enlace, Pantalla } from '../cuentas/formulario';
+import { Pantalla } from '../cuentas/formulario';
 import { useUsuario } from '../cuentas/Sesion';
 import { TAMANO_PAGINA, cambiarSuspension, listarDuenos } from './api';
 import type { CuentaDueno } from './api';
@@ -40,32 +40,56 @@ function Cuentas() {
     <>
       <Carga consulta={{ ...consulta, data: consulta.data?.data }} vacio="Todavía no hay dueños.">
         {(cuentas) => (
-          <ul className="mb-4 grid gap-3">
-            {cuentas.map((c) => (
-              <li key={c.id} className="rounded-lg border border-linea p-4">
-                <h2 className="text-subtitulo">{nombreDe(c)}</h2>
-                {c.email && <p className="break-all">{c.email}</p>}
-                <p className={c.suspendidoEn ? 'font-bold text-rojo' : 'text-secundario'}>
-                  {c.suspendidoEn ? 'Suspendida' : 'Activa'}
-                </p>
-                <Boton
-                  variante="secundario"
-                  className="mt-3"
-                  aria-label={`${c.suspendidoEn ? 'Reactivar' : 'Suspender'} a ${nombreDe(c)}`}
-                  onClick={() => setElegida(c)}
+          <div className="mb-5 overflow-hidden rounded-lg border border-regla bg-hoja">
+            <div
+              aria-hidden="true"
+              className="rotulo hidden grid-cols-[minmax(0,1fr)_9rem_9rem] gap-4 border-b-2 border-tinta px-4 py-2 text-tinta-2 sm:grid"
+            >
+              <span>Dueño</span>
+              <span>Estado</span>
+              <span />
+            </div>
+            <ul>
+              {cuentas.map((c) => (
+                <li
+                  key={c.id}
+                  className="grid gap-x-4 gap-y-2 border-t border-regla px-4 py-3 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_9rem_9rem] sm:items-center"
                 >
-                  {c.suspendidoEn ? 'Reactivar' : 'Suspender'}
-                </Boton>
-              </li>
-            ))}
-          </ul>
+                  <div className="min-w-0">
+                    <h2 className="titular text-[1.375rem]">{nombreDe(c)}</h2>
+                    {c.email && <p className="break-all text-tinta-2">{c.email}</p>}
+                  </div>
+                  <p
+                    className={`inline-flex items-center gap-1.5 rotulo font-bold ${c.suspendidoEn ? 'text-rojo' : 'text-tinta-2'}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`size-2 border-[1.5px] ${c.suspendidoEn ? 'border-rojo bg-rojo' : 'rounded-full border-tinta-2'}`}
+                    />
+                    {c.suspendidoEn ? 'Suspendida' : 'Activa'}
+                  </p>
+                  <Boton
+                    variante="secundario"
+                    className="min-h-11 text-[0.9rem] sm:min-h-10"
+                    aria-label={`${c.suspendidoEn ? 'Reactivar' : 'Suspender'} a ${nombreDe(c)}`}
+                    onClick={() => setElegida(c)}
+                  >
+                    {c.suspendidoEn ? 'Reactivar' : 'Suspender'}
+                  </Boton>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </Carga>
       {totalPaginas > 1 && (
-        <div className="mb-4 grid grid-cols-2 gap-2.5">
+        <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-center gap-3">
           <Boton variante="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
             Anterior
           </Boton>
+          <p className="cifra text-center font-semibold">
+            Página {pagina} de {totalPaginas}
+          </p>
           <Boton
             variante="secundario"
             disabled={pagina >= totalPaginas}
@@ -73,9 +97,6 @@ function Cuentas() {
           >
             Siguiente
           </Boton>
-          <p className="col-span-2 text-center text-aclaracion">
-            Página {pagina} de {totalPaginas}
-          </p>
         </div>
       )}
       <Dialogo
@@ -112,15 +133,15 @@ export function Admin() {
   if (usuario?.rol !== 'ADMIN') {
     return (
       <Pantalla titulo="Sin acceso">
-        <p className="mb-4">No tenés acceso a esta pantalla.</p>
-        <Enlace to="/panel">Volver al panel</Enlace>
+        <p className="rounded-lg border-[1.5px] border-dashed border-regla p-6 text-center">
+          No tenés acceso a esta pantalla.
+        </p>
       </Pantalla>
     );
   }
   return (
-    <Pantalla titulo="Cuentas de los dueños">
+    <Pantalla titulo="Cuentas de los dueños" ancho="ancho">
       <Cuentas />
-      <Enlace to="/panel">Volver al panel</Enlace>
     </Pantalla>
   );
 }

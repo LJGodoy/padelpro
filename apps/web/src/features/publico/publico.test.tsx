@@ -390,7 +390,9 @@ it('la portada con fixture muestra zonas, posiciones, horarios, resultados y lla
   expect(screen.getByText('10/01/2099 19:00 · Cancha 1, Padel Norte')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Final' })).toBeInTheDocument();
   expect(screen.getByText('1ro de la zona A')).toBeInTheDocument();
-  expect(screen.getByText('11/01/2099 20:00 · Cancha 2, Padel Norte')).toBeInTheDocument();
+  // El partido sin jugar muestra la hora grande y la cancha en el marcador.
+  expect(screen.getByText('20:00')).toBeInTheDocument();
+  expect(screen.getByText('Cancha 2')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /del circuito/ })).toHaveAttribute('href', '/c/apertura');
 });
 
@@ -468,12 +470,17 @@ it('el circuito muestra torneos con link y el ranking del tipo del último final
   expect(await screen.findByRole('heading', { name: 'Apertura' })).toBeInTheDocument();
   expect(screen.getByText('Pura 7ma')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Copa Verano/ })).toHaveAttribute('href', '/t/ABC');
-  expect(screen.getByText('Femenino · Finalizado')).toBeInTheDocument();
+  const otono = within(screen.getByRole('link', { name: /Copa Otoño/ }));
+  expect(otono.getByText('Femenino')).toBeInTheDocument();
+  expect(otono.getByText('Finalizado')).toBeInTheDocument();
+  // Los tres primeros van en el podio (los empatados comparten el puesto 1).
   expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
-  const puestos = screen
-    .getAllByRole('row')
-    .slice(1)
-    .map((r) => r.firstChild?.textContent);
+  expect(screen.getByText('Ana Gómez')).toBeInTheDocument();
+  expect(screen.getByText('Ana López')).toBeInTheDocument();
+  const podio = screen.getByText('Ana Pérez').closest('ol')!;
+  const puestos = within(podio)
+    .getAllByRole('listitem')
+    .map((li) => li.firstChild?.textContent);
   expect(puestos).toEqual(['1', '1', '3']);
   expect(simulado).toHaveBeenCalledTimes(2);
 });

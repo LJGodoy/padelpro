@@ -56,18 +56,34 @@ export function Banner({ torneo, deshabilitado }: { torneo: Torneo; deshabilitad
 
   const ocupado = deshabilitado || subiendo || quitando;
   return (
-    <section aria-labelledby="titulo-banner" className="mt-6 rounded-lg border border-linea p-4">
-      <h2 id="titulo-banner" className="text-subtitulo">
+    <section aria-labelledby="titulo-banner" className="rounded-lg border border-regla bg-hoja p-4">
+      <h2 id="titulo-banner" className="rotulo border-b-2 border-tinta pb-1.5">
         Banner
       </h2>
-      <p className="mt-1" role="status">
+      <div className="mt-3 flex aspect-[16/7] items-center justify-center overflow-hidden rounded-md border border-regla bg-papel">
+        {tiene ? (
+          <img
+            src={`/api/v1/publico/banners/${torneo.bannerId}`}
+            alt="Vista previa del banner"
+            className="size-full object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="rotulo border border-dashed border-tinta-2 px-3 py-1.5 text-tinta-2"
+          >
+            Sin imagen
+          </span>
+        )}
+      </div>
+      <p className="mt-3" role="status">
         {subiendo
           ? 'Achicando y subiendo la imagen…'
           : tiene
             ? 'Este torneo tiene un banner cargado.'
             : 'Este torneo todavía no tiene banner.'}
       </p>
-      <p className="mb-3 text-aclaracion text-secundario">
+      <p className="mb-3 text-aclaracion text-tinta-2">
         Se achica acá, en tu navegador, a {BANNER_ANCHO_MAXIMO} píxeles de ancho como máximo y se
         convierte a JPEG de hasta 500 KB. Lo podés cambiar o quitar cuando quieras.
       </p>

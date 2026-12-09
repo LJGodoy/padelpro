@@ -63,7 +63,7 @@ function Botones({
   );
 }
 
-const estiloForm = 'mb-4 grid gap-4 rounded-lg border border-linea p-4';
+const estiloForm = 'mb-4 grid gap-4 rounded-lg border border-regla bg-hoja p-4';
 
 // RN-01 (la validación de verdad es circuitoEntradaSchema): solo se usa para decir el rango en la etiqueta.
 const RANGOS = { PURA: '1 a 8', SUMA: '2 a 16' } as const;
