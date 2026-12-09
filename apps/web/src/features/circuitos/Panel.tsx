@@ -2,11 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { circuitoEdicionSchema } from '@padelpro/shared';
 import type { Circuito } from '@padelpro/shared';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Boton } from '../../components/Boton';
 import { Carga } from '../../components/Carga';
-import { cerrarSesion } from '../cuentas/api';
-import { Enlace, Pantalla } from '../cuentas/formulario';
+import { Pantalla } from '../cuentas/formulario';
 import { useUsuario } from '../cuentas/Sesion';
 import { editarCircuito, listarCircuitos } from './api';
 import { FormCircuito, FormNombre } from './formularios';
@@ -21,41 +20,47 @@ export const nombreCategoria = (c: Pick<Circuito, 'tipoCategoria' | 'valorCatego
 
 export function Panel() {
   const usuario = useUsuario();
-  const navegar = useNavigate();
   const consulta = useQuery({ queryKey: ['circuitos'], queryFn: listarCircuitos });
   // Un solo formulario abierto a la vez: 'nuevo' o el id del circuito que se edita.
   const [abierto, setAbierto] = useState<string | null>(null);
   const cerrar = () => setAbierto(null);
-  const [saliendo, setSaliendo] = useState(false);
-  const salir = async () => {
-    setSaliendo(true);
-    await cerrarSesion().catch(() => undefined);
-    void navegar('/ingresar', { replace: true });
-  };
 
   return (
-    <Pantalla titulo="Mis circuitos">
-      <p className="mb-5">Hola, {usuario?.nombre}.</p>
-      {abierto === 'nuevo' ? (
-        <FormCircuito alTerminar={cerrar} alCancelar={cerrar} />
-      ) : (
-        <Boton className="mb-5" disabled={abierto !== null} onClick={() => setAbierto('nuevo')}>
-          Nuevo circuito
-        </Boton>
+    <Pantalla
+      titulo="Mis circuitos"
+      ancho="ancho"
+      miga={<>Hola, {usuario?.nombre}.</>}
+      acciones={
+        abierto !== 'nuevo' && (
+          <Boton
+            className="min-h-10 px-3.5 text-[0.9rem]"
+            disabled={abierto !== null}
+            onClick={() => setAbierto('nuevo')}
+          >
+            <span aria-hidden="true">+</span> Nuevo circuito
+          </Boton>
+        )
+      }
+    >
+      {abierto === 'nuevo' && (
+        <div className="mb-6 max-w-xl">
+          <FormCircuito alTerminar={cerrar} alCancelar={cerrar} />
+        </div>
       )}
       <Carga consulta={consulta} vacio="Todavía no cargaste circuitos.">
         {(circuitos) => (
-          <ul className="mb-6 grid gap-3">
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {circuitos.map((c) => (
-              <li key={c.id} className="rounded-lg border border-linea p-4">
-                <h2 className="text-subtitulo">{c.nombre}</h2>
-                <p className="font-bold">{nombreCategoria(c)}</p>
-                <p className="mt-1 break-all text-aclaracion text-secundario">
-                  Dirección pública: {window.location.origin}/c/{c.slug}
-                </p>
-                <Enlace to={`/circuitos/${c.id}`}>Torneos de {c.nombre}</Enlace>
+              <li key={c.id} className="flex flex-col rounded-lg border border-regla bg-hoja">
+                <div className="flex-1 p-4">
+                  <p className="rotulo font-bold text-azul">{nombreCategoria(c)}</p>
+                  <h2 className="titular mt-1 text-[1.75rem]">{c.nombre}</h2>
+                  <p className="mt-3 break-all text-aclaracion text-tinta-2">
+                    Dirección pública: {window.location.origin}/c/{c.slug}
+                  </p>
+                </div>
                 {abierto === c.id ? (
-                  <div className="mt-3">
+                  <div className="border-t border-regla-2 p-4">
                     <FormNombre
                       etiqueta="Nombre del circuito"
                       textoEnviar="Guardar nombre"
@@ -66,35 +71,37 @@ export function Panel() {
                       alTerminar={cerrar}
                       alCancelar={cerrar}
                     />
-                    <p className="text-aclaracion text-secundario">
+                    <p className="text-aclaracion text-tinta-2">
                       La dirección pública no cambia al editar el nombre.
                     </p>
                   </div>
                 ) : (
-                  <Boton
-                    variante="secundario"
-                    className="mt-3"
-                    aria-label={`Editar nombre de ${c.nombre}`}
-                    disabled={abierto !== null}
-                    onClick={() => setAbierto(c.id)}
-                  >
-                    Editar nombre
-                  </Boton>
+                  <div className="flex border-t border-regla-2 text-[0.9rem] font-semibold">
+                    <Link
+                      to={`/circuitos/${c.id}`}
+                      className="flex min-h-12 flex-1 items-center justify-between gap-2 px-4 hover:bg-papel"
+                    >
+                      Torneos de {c.nombre}{' '}
+                      <span aria-hidden="true" className="cifra text-lg">
+                        →
+                      </span>
+                    </Link>
+                    <button
+                      type="button"
+                      aria-label={`Editar nombre de ${c.nombre}`}
+                      disabled={abierto !== null}
+                      onClick={() => setAbierto(c.id)}
+                      className="min-h-12 border-l border-regla-2 px-4 text-tinta-2 hover:bg-papel hover:text-tinta disabled:opacity-50"
+                    >
+                      Editar nombre
+                    </button>
+                  </div>
                 )}
               </li>
             ))}
           </ul>
         )}
       </Carga>
-      <nav className="mb-4 grid justify-items-start">
-        <Enlace to="/agenda">Agenda del día</Enlace>
-        <Enlace to="/complejos">Complejos y canchas</Enlace>
-        <Enlace to="/jugadores">Jugadores</Enlace>
-        {usuario?.rol === 'ADMIN' && <Enlace to="/admin">Cuentas de los dueños</Enlace>}
-      </nav>
-      <Boton variante="secundario" enviando={saliendo} onClick={() => void salir()}>
-        Salir
-      </Boton>
     </Pantalla>
   );
 }

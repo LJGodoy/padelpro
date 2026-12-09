@@ -7,7 +7,7 @@ import { ErrorApi } from '../../api/cliente';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import { Carga } from '../../components/Carga';
-import { AvisoError, Enlace, Pantalla, errorDeEnvio } from '../cuentas/formulario';
+import { AvisoError, Pantalla, errorDeEnvio } from '../cuentas/formulario';
 import { Seleccion } from '../torneos/FormTorneo';
 import { ORDINALES } from '../circuitos/Panel';
 import {
@@ -52,7 +52,7 @@ function FormJugador({ jugador, alCerrar }: { jugador: Jugador; alCerrar: () => 
       onSubmit={(e) => void enviar(e)}
       noValidate
       aria-label={`Editar a ${jugador.nombre} ${jugador.apellido}`}
-      className="mt-3 grid gap-3"
+      className="grid gap-3 border-t border-regla-2 p-4"
     >
       <AvisoError error={error} />
       <Campo etiqueta="Nombre" error={errors.nombre?.message} {...register('nombre')} />
@@ -79,12 +79,14 @@ function FormJugador({ jugador, alCerrar }: { jugador: Jugador; alCerrar: () => 
         error={errors.telefono?.message}
         {...register('telefono')}
       />
-      <Boton type="submit" enviando={formState.isSubmitting}>
-        Guardar
-      </Boton>
-      <Boton variante="secundario" disabled={formState.isSubmitting} onClick={alCerrar}>
-        Cancelar
-      </Boton>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <Boton type="submit" enviando={formState.isSubmitting}>
+          Guardar
+        </Boton>
+        <Boton variante="secundario" disabled={formState.isSubmitting} onClick={alCerrar}>
+          Cancelar
+        </Boton>
+      </div>
     </form>
   );
 }
@@ -95,12 +97,12 @@ function Historial({ jugador }: { jugador: Jugador }) {
     queryFn: () => verCategorias(jugador.id),
   });
   return (
-    <div className="mt-3">
+    <div className="border-t border-regla-2 p-4">
       <Carga consulta={consulta} vacio="Todavía no cambió de categoría.">
         {(cambios) => (
           <ul
             aria-label={`Historial de ${jugador.nombre} ${jugador.apellido}`}
-            className="grid gap-1"
+            className="grid gap-1.5 text-aclaracion"
           >
             {cambios.map((c, i) => (
               <li key={i}>
@@ -129,10 +131,10 @@ export function Jugadores() {
   const totalPaginas = Math.max(1, Math.ceil((consulta.data?.total ?? 0) / TAMANO_PAGINA));
 
   return (
-    <Pantalla titulo="Jugadores">
+    <Pantalla titulo="Jugadores" ancho="ancho">
       <form
         role="search"
-        className="mb-4 grid gap-2.5"
+        className="grid max-w-2xl items-end gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]"
         onSubmit={(e) => {
           e.preventDefault();
           setBuscar(texto.trim());
@@ -144,11 +146,11 @@ export function Jugadores() {
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
         />
-        <Boton type="submit" variante="secundario">
+        <Boton type="submit" variante="secundario" className="sm:px-8">
           Buscar
         </Boton>
       </form>
-      <p className="mb-4 text-aclaracion text-secundario">
+      <p className="mt-3 mb-5 max-w-2xl text-aclaracion text-tinta-2">
         La categoría es tuya: cambiarla no modifica los torneos ya jugados ni al mismo DNI con otro
         dueño.
       </p>
@@ -159,54 +161,60 @@ export function Jugadores() {
         }
       >
         {(jugadores) => (
-          <ul className="mb-4 grid gap-3">
-            {jugadores.map((j) => (
-              <li key={j.id} className="rounded-lg border border-linea p-4">
-                <h2 className="text-subtitulo">
-                  {j.nombre} {j.apellido}
-                </h2>
-                <p>
-                  DNI {j.dni} · {ORDINALES[j.categoria]} · {j.telefono}
-                </p>
-                {abierto?.id === j.id && abierto.modo === 'editar' ? (
-                  <FormJugador jugador={j} alCerrar={() => setAbierto(null)} />
-                ) : (
-                  <div className="mt-3 grid gap-2.5">
-                    <Boton
-                      variante="secundario"
-                      aria-label={`Editar a ${j.nombre} ${j.apellido}`}
-                      onClick={() => setAbierto({ id: j.id, modo: 'editar' })}
-                    >
-                      Editar
-                    </Boton>
-                    <Boton
-                      variante="secundario"
-                      aria-label={`Ver historial de ${j.nombre} ${j.apellido}`}
-                      onClick={() =>
-                        setAbierto(
-                          abierto?.id === j.id && abierto.modo === 'historial'
-                            ? null
-                            : { id: j.id, modo: 'historial' },
-                        )
-                      }
-                    >
-                      {abierto?.id === j.id && abierto.modo === 'historial'
-                        ? 'Ocultar historial'
-                        : 'Historial de categoría'}
-                    </Boton>
+          <ul className="mb-5 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {jugadores.map((j) => {
+              const editando = abierto?.id === j.id && abierto.modo === 'editar';
+              const viendoHistorial = abierto?.id === j.id && abierto.modo === 'historial';
+              return (
+                <li key={j.id} className="flex flex-col rounded-lg border border-regla bg-hoja">
+                  <div className="p-4">
+                    <h2 className="titular text-[1.5rem]">
+                      {j.nombre} {j.apellido}
+                    </h2>
+                    <p className="mt-1 text-tinta-2">
+                      DNI {j.dni} · {ORDINALES[j.categoria]} · {j.telefono}
+                    </p>
                   </div>
-                )}
-                {abierto?.id === j.id && abierto.modo === 'historial' && <Historial jugador={j} />}
-              </li>
-            ))}
+                  {editando ? (
+                    <FormJugador jugador={j} alCerrar={() => setAbierto(null)} />
+                  ) : (
+                    <div className="flex border-t border-regla-2 text-[0.9rem] font-semibold">
+                      <button
+                        type="button"
+                        aria-label={`Editar a ${j.nombre} ${j.apellido}`}
+                        onClick={() => setAbierto({ id: j.id, modo: 'editar' })}
+                        className="min-h-12 flex-1 px-4 hover:bg-papel"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Ver historial de ${j.nombre} ${j.apellido}`}
+                        aria-expanded={viendoHistorial}
+                        onClick={() =>
+                          setAbierto(viendoHistorial ? null : { id: j.id, modo: 'historial' })
+                        }
+                        className="min-h-12 flex-1 border-l border-regla-2 px-4 text-tinta-2 hover:bg-papel hover:text-tinta"
+                      >
+                        {viendoHistorial ? 'Ocultar historial' : 'Historial de categoría'}
+                      </button>
+                    </div>
+                  )}
+                  {viendoHistorial && <Historial jugador={j} />}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Carga>
       {totalPaginas > 1 && (
-        <div className="mb-4 grid grid-cols-2 gap-2.5">
+        <div className="mx-auto grid max-w-md grid-cols-[1fr_auto_1fr] items-center gap-3">
           <Boton variante="secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
             Anterior
           </Boton>
+          <p className="cifra text-center font-semibold">
+            Página {pagina} de {totalPaginas}
+          </p>
           <Boton
             variante="secundario"
             disabled={pagina >= totalPaginas}
@@ -214,12 +222,8 @@ export function Jugadores() {
           >
             Siguiente
           </Boton>
-          <p className="col-span-2 text-center text-aclaracion">
-            Página {pagina} de {totalPaginas}
-          </p>
         </div>
       )}
-      <Enlace to="/panel">Volver al panel</Enlace>
     </Pantalla>
   );
 }

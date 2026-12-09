@@ -5,8 +5,8 @@ import { Boton } from '../../components/Boton';
 import { entrarALaDemo } from './api';
 import { AvisoError } from './formulario';
 
-/** "Probar la demo": crea la cuenta de ejemplo, abre la sesión y va al panel. */
-export function BotonDemo() {
+/** "Probar la demo": crea la cuenta de ejemplo, abre la sesión y va al panel. `sobreOscuro` para el azul hondo. */
+export function BotonDemo({ sobreOscuro = false }: { sobreOscuro?: boolean }) {
   const navegar = useNavigate();
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<ErrorApi | null>(null);
@@ -35,7 +35,7 @@ export function BotonDemo() {
       <AvisoError error={error} />
       <Boton
         variante="secundario"
-        className="border-dashed"
+        className={`border-dashed ${sobreOscuro ? 'border-blanco! text-blanco! hover:bg-blanco/10!' : ''}`}
         disabled={creando}
         aria-busy={creando || undefined}
         onClick={() => void entrar()}

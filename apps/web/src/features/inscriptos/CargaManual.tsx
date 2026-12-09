@@ -72,8 +72,8 @@ function DatosJugador({
     }
   };
   return (
-    <fieldset className="mt-4 grid gap-3 rounded-lg border border-linea p-3">
-      <legend className="px-1 font-bold">{titulo}</legend>
+    <fieldset className="grid content-start gap-3 rounded-md border border-regla bg-blanco p-3">
+      <legend className="rotulo px-1">{titulo}</legend>
       <Campo
         etiqueta="DNI"
         inputMode="numeric"
@@ -82,7 +82,12 @@ function DatosJugador({
         error={falla ?? error}
         onChange={(e) => alCambiar({ ...vacio(), dni: e.target.value })}
       />
-      <Boton variante="secundario" enviando={buscando} onClick={() => void buscar()}>
+      <Boton
+        variante="secundario"
+        className="min-h-11!"
+        enviando={buscando}
+        onClick={() => void buscar()}
+      >
         Buscar DNI
       </Boton>
       {datos.encontrado && (
@@ -203,12 +208,19 @@ export function CargaManual({
     setDatos((prev) => (i === 0 ? [d, prev[1]] : [prev[0], d]));
   };
   return (
-    <section aria-labelledby={idTitulo} className={reemplazoDe ? 'mt-3' : 'mt-6'}>
-      <h2 id={idTitulo} className="text-subtitulo">
+    <section
+      aria-labelledby={idTitulo}
+      className={
+        reemplazoDe
+          ? 'border-t border-regla-2 p-4'
+          : 'mt-6 rounded-lg border border-regla bg-hoja p-4 lg:p-6'
+      }
+    >
+      <h2 id={idTitulo} className="rotulo border-b-2 border-tinta pb-1.5">
         {reemplazoDe ? 'Reemplazar la pareja' : 'Cargar una pareja'}
       </h2>
       {resultado && (
-        <p role="status" className="my-2 rounded-lg border-2 border-verde-oscuro p-3 font-bold">
+        <p role="status" className="mt-3 rounded-md border-2 border-tinta bg-blanco p-3 font-bold">
           {resultado.estado === 'CONFIRMADA'
             ? 'Pareja cargada y confirmada.'
             : 'No hay cupo: la pareja quedó anotada al final de la lista.'}
@@ -217,23 +229,26 @@ export function CargaManual({
       {abierto ? (
         <form
           noValidate
+          className="mt-4"
           onSubmit={(e) => {
             e.preventDefault();
             enviar();
           }}
         >
-          <DatosJugador
-            titulo="Jugador 1"
-            datos={datos[0]}
-            error={errores[0] ?? deJugador(0)}
-            alCambiar={ponerDatos(0)}
-          />
-          <DatosJugador
-            titulo="Jugador 2"
-            datos={datos[1]}
-            error={errores[1] ?? deJugador(1)}
-            alCambiar={ponerDatos(1)}
-          />
+          <div className={`grid gap-4 ${reemplazoDe ? '' : 'lg:grid-cols-2'}`}>
+            <DatosJugador
+              titulo="Jugador 1"
+              datos={datos[0]}
+              error={errores[0] ?? deJugador(0)}
+              alCambiar={ponerDatos(0)}
+            />
+            <DatosJugador
+              titulo="Jugador 2"
+              datos={datos[1]}
+              error={errores[1] ?? deJugador(1)}
+              alCambiar={ponerDatos(1)}
+            />
+          </div>
           <div className="mt-4 grid gap-2.5">
             <AvisoError error={error || null} />
             <Boton type="submit" enviando={carga.isPending}>
@@ -255,7 +270,7 @@ export function CargaManual({
       ) : (
         <Boton
           variante="secundario"
-          className="mt-2"
+          className="mt-3 sm:w-auto! sm:px-6"
           onClick={() => {
             setResultado(undefined);
             setAbierto(true);

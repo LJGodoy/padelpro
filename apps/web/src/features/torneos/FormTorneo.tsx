@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { SelectHTMLAttributes } from 'react';
+import type { ReactNode, SelectHTMLAttributes } from 'react';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { tiposTorneo, torneoEntradaSchema, z } from '@padelpro/shared';
 import type { Circuito, Complejo, Torneo, TipoTorneo, TorneoEntrada } from '@padelpro/shared';
 import { Boton } from '../../components/Boton';
-import { Campo } from '../../components/Campo';
+import { Campo, claseCampo } from '../../components/Campo';
 import { Carga } from '../../components/Carga';
 import { listarCircuitos, listarComplejos } from '../circuitos/api';
 import { AvisoError, Enlace, errorDeEnvio } from '../cuentas/formulario';
@@ -52,19 +52,19 @@ export function Seleccion({ etiqueta, error, ayuda, id, children, ...resto }: Se
   const idCampo = id ?? `sel-${resto.name}`;
   return (
     <div>
-      <label htmlFor={idCampo} className="mb-1.5 block">
+      <label htmlFor={idCampo} className="mb-1.5 block text-aclaracion font-semibold">
         {etiqueta}
       </label>
       <select
         id={idCampo}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${idCampo}-error` : undefined}
-        className={`min-h-[50px] w-full rounded-lg bg-blanco px-3 text-comun disabled:bg-desactivado disabled:text-secundario ${error ? 'border-2 border-rojo' : 'border border-borde'}`}
+        className={`${claseCampo(Boolean(error))} disabled:bg-apagado disabled:text-tinta-2`}
         {...resto}
       >
         {children}
       </select>
-      {ayuda && <p className="mt-1.5 text-aclaracion text-secundario">{ayuda}</p>}
+      {ayuda && <p className="mt-1.5 text-aclaracion text-tinta-2">{ayuda}</p>}
       {error && (
         <p
           id={`${idCampo}-error`}
@@ -78,8 +78,16 @@ export function Seleccion({ etiqueta, error, ayuda, id, children, ...resto }: Se
   );
 }
 
+/** Sección de la planilla: rótulo con línea de tinta y sus campos debajo. */
+const Seccion = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
+  <section className="grid gap-4">
+    <h2 className="rotulo border-b-2 border-tinta pb-1.5">{titulo}</h2>
+    {children}
+  </section>
+);
+
 const Ayuda = ({ children }: { children: string }) => (
-  <p className="-mt-2.5 text-aclaracion text-secundario">{children}</p>
+  <p className="-mt-2.5 text-aclaracion text-tinta-2">{children}</p>
 );
 
 interface Props {
@@ -209,91 +217,101 @@ export function FormTorneo({
     <form
       onSubmit={(e) => void enviar(e)}
       noValidate
-      className="mb-4 grid gap-4 rounded-lg border border-linea p-4"
+      className="grid gap-7 rounded-lg border border-regla bg-hoja p-4 lg:p-6"
       aria-label={torneo ? 'Editar torneo' : 'Nuevo torneo'}
     >
       <AvisoError error={error}>
         {error?.code === 'ESTADO_INVALIDO' && (
-          <p className="mt-1 text-negro">
+          <p className="mt-1 text-tinta">
             El torneo ya no está en un estado que permita este cambio. Actualizamos los datos de la
             pantalla.
           </p>
         )}
       </AvisoError>
 
-      <Seleccion
-        etiqueta="Circuito"
-        error={errors.circuitoId?.message}
-        ayuda={bloqueaTipoCircuito ? motivoCircuitoTipo : undefined}
-        disabled={bloqueaTipoCircuito}
-        {...register('circuitoId')}
-      >
-        <option value="">Elegí un circuito</option>
-        {circuitos.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nombre}
-          </option>
-        ))}
-      </Seleccion>
-      <Campo etiqueta="Nombre del torneo" error={errors.nombre?.message} {...register('nombre')} />
-      <Seleccion
-        etiqueta="Tipo de torneo"
-        error={errors.tipo?.message}
-        ayuda={bloqueaTipoCircuito ? motivoCircuitoTipo : undefined}
-        disabled={bloqueaTipoCircuito}
-        {...register('tipo')}
-      >
-        <option value="">Elegí un tipo</option>
-        {tiposTorneo.map((t) => (
-          <option key={t} value={t}>
-            {nombreTipo[t]}
-          </option>
-        ))}
-      </Seleccion>
-      <Campo
-        etiqueta="Cupo de parejas (de 3 a 64)"
-        type="number"
-        inputMode="numeric"
-        error={errors.cupoParejas?.message}
-        {...register('cupoParejas')}
-      />
-      {torneo && torneo.parejasConfirmadas > 0 && (
-        <Ayuda>{`Hay ${torneo.parejasConfirmadas} parejas confirmadas: el cupo no puede ser menor.`}</Ayuda>
-      )}
-      <Campo
-        etiqueta="Cierre de la inscripción"
-        type="datetime-local"
-        disabled={bloqueaCierre}
-        error={errors.inscripcionCierraEn?.message}
-        {...register('inscripcionCierraEn')}
-      />
-      {bloqueaCierre && (
-        <Ayuda>
-          Con la inscripción cerrada la fecha no se edita acá: para cambiarla, reabrí la inscripción
-          desde el torneo.
-        </Ayuda>
-      )}
+      <Seccion titulo="Datos del torneo">
+        <Seleccion
+          etiqueta="Circuito"
+          error={errors.circuitoId?.message}
+          ayuda={bloqueaTipoCircuito ? motivoCircuitoTipo : undefined}
+          disabled={bloqueaTipoCircuito}
+          {...register('circuitoId')}
+        >
+          <option value="">Elegí un circuito</option>
+          {circuitos.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </Seleccion>
+        <Campo
+          etiqueta="Nombre del torneo"
+          error={errors.nombre?.message}
+          {...register('nombre')}
+        />
+        <Seleccion
+          etiqueta="Tipo de torneo"
+          error={errors.tipo?.message}
+          ayuda={bloqueaTipoCircuito ? motivoCircuitoTipo : undefined}
+          disabled={bloqueaTipoCircuito}
+          {...register('tipo')}
+        >
+          <option value="">Elegí un tipo</option>
+          {tiposTorneo.map((t) => (
+            <option key={t} value={t}>
+              {nombreTipo[t]}
+            </option>
+          ))}
+        </Seleccion>
+      </Seccion>
 
-      <Seleccion
-        etiqueta="Sede principal"
-        error={errors.complejoId?.message}
-        {...register('complejoId', { onChange: (e) => cambiarSede(e.target.value as string) })}
-      >
-        <option value="">Elegí una sede</option>
-        {complejos.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nombre}
-          </option>
-        ))}
-      </Seleccion>
+      <Seccion titulo="Inscripción">
+        <Campo
+          etiqueta="Cupo de parejas (de 3 a 64)"
+          type="number"
+          inputMode="numeric"
+          error={errors.cupoParejas?.message}
+          {...register('cupoParejas')}
+        />
+        {torneo && torneo.parejasConfirmadas > 0 && (
+          <Ayuda>{`Hay ${torneo.parejasConfirmadas} parejas confirmadas: el cupo no puede ser menor.`}</Ayuda>
+        )}
+        <Campo
+          etiqueta="Cierre de la inscripción"
+          type="datetime-local"
+          disabled={bloqueaCierre}
+          error={errors.inscripcionCierraEn?.message}
+          {...register('inscripcionCierraEn')}
+        />
+        {bloqueaCierre && (
+          <Ayuda>
+            Con la inscripción cerrada la fecha no se edita acá: para cambiarla, reabrí la
+            inscripción desde el torneo.
+          </Ayuda>
+        )}
+      </Seccion>
 
-      <div className="grid gap-3">
-        <h2 className="text-subtitulo">Canchas</h2>
-        <p className="text-aclaracion text-secundario">
+      <Seccion titulo="Sede">
+        <Seleccion
+          etiqueta="Sede principal"
+          error={errors.complejoId?.message}
+          {...register('complejoId', { onChange: (e) => cambiarSede(e.target.value as string) })}
+        >
+          <option value="">Elegí una sede</option>
+          {complejos.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </Seleccion>
+      </Seccion>
+
+      <Seccion titulo="Canchas">
+        <p className="text-aclaracion text-tinta-2">
           Podés sumar canchas de otros complejos. Tiene que haber al menos una de la sede principal.
         </p>
         {complejos.map((c) => (
-          <fieldset key={c.id} className="rounded-lg border border-linea px-3 pb-2">
+          <fieldset key={c.id} className="rounded-md border border-regla bg-blanco px-3 pb-2">
             <legend className="px-1 font-bold">
               {c.nombre}
               {c.id === complejoId && ' (sede principal)'}
@@ -303,7 +321,7 @@ export function FormTorneo({
               <label key={cancha.id} className="flex min-h-11 items-center gap-3">
                 <input
                   type="checkbox"
-                  className="size-5 accent-verde-oscuro"
+                  className="size-5 accent-tinta"
                   checked={canchaIds.includes(cancha.id)}
                   onChange={(e) => marcar(cancha.id, e.target.checked)}
                 />
@@ -317,11 +335,10 @@ export function FormTorneo({
             {errors.canchaIds.message ?? errors.canchaIds.root?.message}
           </p>
         )}
-      </div>
+      </Seccion>
 
-      <div className="grid gap-3">
-        <h2 className="text-subtitulo">Jornadas</h2>
-        <p className="text-aclaracion text-secundario">
+      <Seccion titulo="Jornadas">
+        <p className="text-aclaracion text-tinta-2">
           Los días y horarios en que se juega. Cada franja tiene que durar al menos 90 minutos.
         </p>
         {errorJornadas && (
@@ -330,7 +347,10 @@ export function FormTorneo({
           </p>
         )}
         {jornadas.fields.map((campo, i) => (
-          <fieldset key={campo.id} className="grid gap-3 rounded-lg border border-linea p-3">
+          <fieldset
+            key={campo.id}
+            className="grid gap-3 rounded-md border border-regla bg-blanco p-3 sm:grid-cols-2"
+          >
             <legend className="px-1 font-bold">Jornada {i + 1}</legend>
             <Campo
               etiqueta={`Inicio de la jornada ${i + 1}`}
@@ -346,6 +366,7 @@ export function FormTorneo({
             />
             <Boton
               variante="secundario"
+              className="min-h-11! sm:col-span-2 sm:w-fit!"
               disabled={jornadas.fields.length === 1}
               onClick={() => jornadas.remove(i)}
             >
@@ -356,9 +377,9 @@ export function FormTorneo({
         <Boton variante="secundario" onClick={() => jornadas.append({ inicio: '', fin: '' })}>
           Agregar jornada
         </Boton>
-      </div>
+      </Seccion>
 
-      <div className="grid gap-2.5">
+      <div className="grid gap-2.5 border-t-2 border-tinta pt-5 sm:flex sm:[&>button]:w-auto sm:[&>button]:px-6">
         <Boton type="submit" enviando={formState.isSubmitting}>
           {torneo ? 'Guardar cambios' : 'Crear torneo'}
         </Boton>

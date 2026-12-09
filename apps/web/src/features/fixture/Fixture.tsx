@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { ErrorApi } from '../../api/cliente';
 import { Boton } from '../../components/Boton';
-import { Campo } from '../../components/Campo';
+import { Campo, claseCampo } from '../../components/Campo';
 import { Carga } from '../../components/Carga';
 import { Dialogo } from '../../components/Dialogo';
-import { AvisoError, Enlace, Pantalla } from '../cuentas/formulario';
+import { Marcador } from '../../components/Marcador';
+import { listarCircuitos } from '../circuitos/api';
+import { AvisoError, Miga, Pantalla } from '../cuentas/formulario';
+import { PestanasTorneo } from '../torneos/Pestanas';
 import { verTorneo } from '../torneos/api';
 import { Estado } from '../torneos/Estado';
 import { aCampoFecha, deCampoFecha, editable } from '../torneos/etiquetas';
@@ -20,7 +22,15 @@ import {
   verFixture,
 } from './api';
 import { CargarResultado, nombrePareja } from './Resultado';
-import { Lugar, nombreRonda, SetsPartido, TablaPosiciones, textoHorario } from './Vista';
+import {
+  Avisos,
+  diaCorto,
+  horaCorta,
+  nombreRonda,
+  SetsPartido,
+  TablaPosiciones,
+  textoHorario,
+} from './Vista';
 import type { Aviso, Fixture, Partido } from './api';
 
 const aErrorApi = (e: unknown) =>
@@ -43,20 +53,6 @@ function ErrorFixture({ error }: { error: unknown }) {
   );
 }
 
-function Avisos({ avisos }: { avisos: Aviso[] }) {
-  return avisos.map((a, i) => (
-    <div
-      key={`${a.codigo}${i}`}
-      role="alert"
-      className="mt-3 rounded-lg border-2 border-negro bg-fluo p-3 text-negro"
-    >
-      <p className="font-bold">Atención</p>
-      <p>{a.mensaje}</p>
-      <p className="mt-1 text-aclaracion">Se guardó igual: podés seguir.</p>
-    </div>
-  ));
-}
-
 /** Pone el resultado de una mutación del fixture en la caché y vuelve a leer el torneo. */
 function useGuardarFixture(torneoId: string) {
   const cliente = useQueryClient();
@@ -75,6 +71,8 @@ function useRelerSiCambio(torneoId: string) {
     }
   };
 }
+
+const compacto = 'min-h-10 px-3.5 text-[0.9rem]';
 
 /** RF-23, RF-24, RF-32: arma o vuelve a armar, tras confirmar. */
 function Armar({
@@ -104,7 +102,11 @@ function Armar({
   const texto = hayFixture ? 'Volver a armar' : 'Armar fixture';
   return (
     <>
-      <Boton variante={hayFixture ? 'secundario' : 'principal'} onClick={() => setAbierto(true)}>
+      <Boton
+        className={compacto}
+        variante={hayFixture ? 'secundario' : 'principal'}
+        onClick={() => setAbierto(true)}
+      >
         {texto}
       </Boton>
       <Dialogo
@@ -158,7 +160,7 @@ function Iniciar({ torneoId, deshabilitado }: { torneoId: string; deshabilitado:
   };
   return (
     <>
-      <Boton disabled={deshabilitado} onClick={() => setAbierto(true)}>
+      <Boton className={compacto} disabled={deshabilitado} onClick={() => setAbierto(true)}>
         Iniciar torneo
       </Boton>
       <Dialogo
@@ -200,7 +202,7 @@ function Finalizar({ torneoId }: { torneoId: string }) {
   };
   return (
     <>
-      <Boton variante="secundario" onClick={() => setAbierto(true)}>
+      <Boton className={compacto} variante="secundario" onClick={() => setAbierto(true)}>
         Finalizar torneo
       </Boton>
       <Dialogo
@@ -220,8 +222,6 @@ function Finalizar({ torneoId }: { torneoId: string }) {
     </>
   );
 }
-
-const claseSelect = 'min-h-[50px] w-full rounded-lg border border-borde bg-blanco px-3 text-comun';
 
 /** RF-34: intercambia de zona dos parejas, solo antes de que empiece el torneo. */
 function Intercambio({
@@ -261,9 +261,9 @@ function Intercambio({
   );
   const selector = (etiqueta: string, valor: string, cambiar: (v: string) => void) => (
     <label className="block">
-      <span className="mb-1.5 block">{etiqueta}</span>
+      <span className="mb-1.5 block text-aclaracion font-semibold">{etiqueta}</span>
       <select
-        className={claseSelect}
+        className={`${claseCampo()} disabled:bg-apagado disabled:text-tinta-2`}
         value={valor}
         disabled={!habilitado}
         onChange={(e) => cambiar(e.target.value)}
@@ -276,21 +276,20 @@ function Intercambio({
   return (
     <section
       aria-labelledby="titulo-intercambio"
-      className="mt-6 rounded-lg border border-linea p-4"
+      className="mt-8 rounded-lg border border-regla bg-hoja p-4"
     >
-      <h2 id="titulo-intercambio" className="text-subtitulo">
+      <h2 id="titulo-intercambio" className="rotulo text-tinta-2">
         Cambiar parejas de zona
       </h2>
       {!habilitado && (
-        <p className="mt-1 text-secundario">
-          Con el torneo en juego no se cambian parejas de zona.
-        </p>
+        <p className="mt-1 text-tinta-2">Con el torneo en juego no se cambian parejas de zona.</p>
       )}
-      <div className="mt-3 grid gap-3">
+      <div className="mt-3 grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
         {selector('Pareja A', a, setA)}
         {selector('Pareja B', b, setB)}
         <Boton
           variante="secundario"
+          className="sm:px-6"
           disabled={!habilitado || !a || !b || a === b}
           onClick={() => setAbierto(true)}
         >
@@ -353,7 +352,7 @@ function MoverPartido({
         type="button"
         aria-label={`Mover el partido ${partido.numero}`}
         onClick={() => setAbierto(true)}
-        className="min-h-11 text-verde-oscuro underline"
+        className="min-h-11 flex-1 px-3 font-semibold text-tinta hover:bg-papel"
       >
         Mover
       </button>
@@ -369,9 +368,9 @@ function MoverPartido({
         <ErrorFixture error={mover.error} />
         <div className="grid gap-3">
           <label className="block">
-            <span className="mb-1.5 block">Cancha</span>
+            <span className="mb-1.5 block text-aclaracion font-semibold">Cancha</span>
             <select
-              className={claseSelect}
+              className={claseCampo()}
               value={canchaId}
               onChange={(e) => setCanchaId(e.target.value)}
             >
@@ -395,10 +394,15 @@ function MoverPartido({
   );
 }
 
-function FilaPartido({
+const nombreLugar = (pareja: Partido['pareja1'], origen: string | null) =>
+  pareja ? nombrePareja(pareja) : (origen ?? 'Por definir');
+
+/** Un partido como marcador: sets o programa, y al pie la franja con Mover y Cargar resultado. */
+function MarcadorPartido({
   partido,
   canchas,
   torneoId,
+  variosComplejos,
   puedeMover,
   puedeCargar,
   alMover,
@@ -407,159 +411,292 @@ function FilaPartido({
   partido: Partido;
   canchas: Fixture['canchas'];
   torneoId: string;
+  variosComplejos: boolean;
   puedeMover: boolean;
   puedeCargar: boolean;
   alMover: (avisos: Aviso[]) => void;
   alGuardar: (fixture: Fixture) => void;
 }) {
-  return (
-    <li className="border-t border-linea py-3 first:border-t-0">
-      <p className="text-aclaracion text-secundario">
-        Partido {partido.numero}
-        {partido.ronda && ` · ${nombreRonda[partido.ronda]}`}
-      </p>
-      <p className="break-words font-bold">
-        <Lugar pareja={partido.pareja1} origen={partido.origen1} /> vs{' '}
-        <Lugar pareja={partido.pareja2} origen={partido.origen2} />
-      </p>
-      <SetsPartido partido={partido} />
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 break-words">{textoHorario(partido)}</p>
+  const parejaA = nombreLugar(partido.pareja1, partido.origen1);
+  const parejaB = nombreLugar(partido.pareja2, partido.origen2);
+  const titulo = `Partido ${partido.numero}${partido.ronda ? ` · ${nombreRonda[partido.ronda]}` : ''}`;
+  const jugado = partido.sets.length > 0 && partido.ganador !== null;
+  const cargable = puedeCargar && partido.pareja1 && partido.pareja2;
+  const franja = puedeMover || cargable;
+  const comun = {
+    parejaA,
+    parejaB,
+    titulo,
+    children: franja ? (
+      <>
         {puedeMover && (
           <MoverPartido partido={partido} canchas={canchas} torneoId={torneoId} alMover={alMover} />
         )}
-      </div>
-      {puedeCargar && partido.pareja1 && partido.pareja2 && (
-        <CargarResultado partido={partido} alGuardar={alGuardar} />
+        {cargable && <CargarResultado partido={partido} alGuardar={alGuardar} />}
+      </>
+    ) : undefined,
+  };
+  return (
+    <>
+      {jugado ? (
+        <Marcador
+          {...comun}
+          detalle={textoHorario(partido)}
+          resultado={{
+            ganador: partido.ganador === 1 ? 'a' : 'b',
+            puntosA: partido.sets.map((s) => s.games1),
+            puntosB: partido.sets.map((s) => s.games2),
+          }}
+        />
+      ) : (
+        <Marcador
+          {...comun}
+          programa={{
+            dia: partido.inicio ? diaCorto(partido.inicio) : 'Sin horario',
+            hora: partido.inicio ? horaCorta(partido.inicio) : '--:--',
+            cancha: partido.cancha ?? 'Sin cancha',
+            ...(variosComplejos && partido.complejo ? { complejo: partido.complejo } : {}),
+          }}
+        />
       )}
+      {/* Para lector de pantalla: el horario completo y los sets en texto, como en la lista. */}
+      {!jugado && <p className="sr-only">{textoHorario(partido)}</p>}
+      <div className="sr-only">
+        <SetsPartido partido={partido} />
+      </div>
+    </>
+  );
+}
+
+const claseSelector = (activo: boolean) =>
+  `cifra inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border-[1.5px] border-tinta px-3 text-[1.25rem] font-extrabold ${activo ? 'bg-tinta text-blanco' : 'bg-hoja text-tinta hover:bg-blanco'}`;
+
+/** Zonas y llave: una por vez, elegida con el selector de letras. */
+function Planilla({
+  fixture,
+  torneoId,
+  antes,
+  enJuego,
+  alMover,
+  alGuardar,
+}: {
+  fixture: Fixture;
+  torneoId: string;
+  antes: boolean;
+  enJuego: boolean;
+  alMover: (avisos: Aviso[]) => void;
+  alGuardar: (fixture: Fixture) => void;
+}) {
+  const llave = fixture.partidos.filter((p) => p.zona === null);
+  const rondas = Object.keys(nombreRonda).filter((r) => llave.some((p) => p.ronda === r));
+  const [elegida, setElegida] = useState('');
+  const [rondaElegida, setRondaElegida] = useState('');
+  const hayLlave = llave.length > 0;
+  const actual =
+    elegida === 'llave' && hayLlave
+      ? 'llave'
+      : fixture.zonas.some((z) => z.letra === elegida)
+        ? elegida
+        : (fixture.zonas[0]?.letra ?? 'llave');
+  const ronda = rondas.includes(rondaElegida) ? rondaElegida : (rondas[0] ?? '');
+  const variosComplejos = new Set(fixture.canchas.map((c) => c.complejo)).size > 1;
+  const partido = (p: Partido) => (
+    <li key={p.id}>
+      <MarcadorPartido
+        partido={p}
+        canchas={fixture.canchas}
+        torneoId={torneoId}
+        variosComplejos={variosComplejos}
+        puedeMover={antes || enJuego}
+        puedeCargar={enJuego}
+        alMover={alMover}
+        alGuardar={alGuardar}
+      />
     </li>
   );
-}
-
-function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="mt-5 rounded-lg border border-linea p-4">
-      <h2 className="text-subtitulo">{titulo}</h2>
-      {children}
-    </section>
-  );
-}
+    <>
+      <div role="group" aria-label="Zona o llave" className="flex gap-2 overflow-x-auto py-1">
+        {fixture.zonas.map((z) => (
+          <button
+            key={z.letra}
+            type="button"
+            aria-label={`Zona ${z.letra}`}
+            aria-pressed={actual === z.letra}
+            onClick={() => setElegida(z.letra)}
+            className={claseSelector(actual === z.letra)}
+          >
+            {z.letra}
+          </button>
+        ))}
+        {hayLlave && (
+          <button
+            type="button"
+            aria-pressed={actual === 'llave'}
+            onClick={() => setElegida('llave')}
+            className={`${claseSelector(actual === 'llave')} rotulo`}
+          >
+            Llave
+          </button>
+        )}
+      </div>
 
-function Contenido({ torneoId }: { torneoId: string }) {
-  const [avisosMovida, setAvisosMovida] = useState<Aviso[]>([]);
-  const guardar = useGuardarFixture(torneoId);
-  const torneo = useQuery({ queryKey: ['torneo', torneoId], queryFn: () => verTorneo(torneoId) });
-  const consulta = useQuery({
-    queryKey: ['fixture', torneoId],
-    queryFn: () => verFixture(torneoId),
-  });
-  return (
-    <Carga consulta={torneo} vacio="">
-      {(t) => (
-        <>
-          <nav className="mb-3 grid justify-items-start">
-            <Enlace to={`/torneos/${t.id}`}>Volver al torneo</Enlace>
-          </nav>
-          <Estado estado={t.estado} />
-          <Carga consulta={consulta} vacio="">
-            {(datos) => {
-              // Sin fixture armado la API contesta zonas y partidos vacíos.
-              const fixture = datos.zonas.length > 0 ? datos : null;
-              const antes = editable(t.estado);
-              const enJuego = t.estado === 'EN_JUEGO';
-              return (
-                <>
-                  <div className="mt-4 grid gap-2.5">
-                    {antes && (
-                      <Armar
-                        torneoId={t.id}
-                        hayFixture={!!fixture}
-                        afectados={datos.torneosAfectados}
-                      />
-                    )}
-                    {t.estado === 'INSCRIPCION_CERRADA' && fixture && (
-                      <Iniciar torneoId={t.id} deshabilitado={fixture.desactualizado} />
-                    )}
-                    {enJuego && fixture && <Finalizar torneoId={t.id} />}
-                    {!antes && !enJuego && (
-                      <p className="text-secundario">Este torneo ya no admite cambios.</p>
-                    )}
-                  </div>
-                  {fixture?.desactualizado && antes && (
-                    <p role="alert" className="mt-3 rounded-lg border-2 border-rojo p-3 text-rojo">
-                      Cambiaron las parejas confirmadas. Volvé a armar el fixture antes de iniciar
-                      el torneo.
-                    </p>
-                  )}
-                  {fixture && t.estado !== 'FINALIZADO' && <Avisos avisos={fixture.avisos} />}
-                  <Avisos avisos={avisosMovida} />
-                  {!fixture ? (
-                    <p className="mt-5 rounded-lg border border-linea p-4 text-center">
-                      Todavía no hay fixture armado.
-                    </p>
-                  ) : (
-                    <>
-                      {fixture.zonas.map((z) => {
-                        const partidos = fixture.partidos.filter((p) => p.zona === z.letra);
-                        return (
-                          <Tarjeta key={z.letra} titulo={`Zona ${z.letra}`}>
-                            <TablaPosiciones posiciones={z.posiciones} />
-                            <ul className="mt-2">
-                              {partidos.map((p) => (
-                                <FilaPartido
-                                  key={p.id}
-                                  partido={p}
-                                  canchas={fixture.canchas}
-                                  torneoId={t.id}
-                                  puedeMover={antes || enJuego}
-                                  puedeCargar={enJuego}
-                                  alMover={setAvisosMovida}
-                                  alGuardar={guardar}
-                                />
-                              ))}
-                            </ul>
-                          </Tarjeta>
-                        );
-                      })}
-                      <Tarjeta titulo="Llave">
-                        <ul>
-                          {fixture.partidos
-                            .filter((p) => p.zona === null)
-                            .map((p) => (
-                              <FilaPartido
-                                key={p.id}
-                                partido={p}
-                                canchas={fixture.canchas}
-                                torneoId={t.id}
-                                puedeMover={antes || enJuego}
-                                puedeCargar={enJuego}
-                                alMover={setAvisosMovida}
-                                alGuardar={guardar}
-                              />
-                            ))}
-                        </ul>
-                      </Tarjeta>
-                      {(antes || enJuego) && (
-                        <Intercambio torneoId={t.id} fixture={fixture} habilitado={antes} />
-                      )}
-                    </>
-                  )}
-                </>
-              );
-            }}
-          </Carga>
-        </>
+      {fixture.zonas.map((z) => (
+        <section
+          key={z.letra}
+          aria-labelledby={`zona-${z.letra}`}
+          hidden={actual !== z.letra}
+          className="mt-4 lg:grid lg:grid-cols-[22.5rem_minmax(0,1fr)] lg:items-start lg:gap-6"
+        >
+          <div className="rounded-lg border border-regla bg-hoja p-4">
+            <h2 id={`zona-${z.letra}`} className="titular text-[1.75rem]">
+              Zona {z.letra}
+            </h2>
+            <TablaPosiciones posiciones={z.posiciones} />
+          </div>
+          <div className="mt-5 lg:mt-0">
+            <h3 className="rotulo mb-2 text-tinta-2">Partidos de la zona</h3>
+            <ul className="grid gap-3 xl:grid-cols-2">
+              {fixture.partidos.filter((p) => p.zona === z.letra).map(partido)}
+            </ul>
+          </div>
+        </section>
+      ))}
+
+      {hayLlave && (
+        <section aria-labelledby="titulo-llave" hidden={actual !== 'llave'} className="mt-4">
+          <h2 id="titulo-llave" className="titular text-[1.75rem]">
+            Llave
+          </h2>
+          {/* En el celular, una ronda por vez; en la computadora se ven todas. */}
+          <div
+            role="group"
+            aria-label="Ronda"
+            className="mt-3 flex gap-2 overflow-x-auto py-1 lg:hidden"
+          >
+            {rondas.map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={ronda === r}
+                onClick={() => setRondaElegida(r)}
+                className={`${claseSelector(ronda === r)} rotulo`}
+              >
+                {nombreRonda[r as keyof typeof nombreRonda]}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            {rondas.map((r) => (
+              <div key={r} className={ronda === r ? '' : 'hidden lg:block'}>
+                <h3 className="rotulo mb-2 hidden text-tinta-2 lg:block">
+                  {nombreRonda[r as keyof typeof nombreRonda]}
+                </h3>
+                <ul className="grid gap-3">{llave.filter((p) => p.ronda === r).map(partido)}</ul>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
-    </Carga>
+    </>
   );
 }
 
 /** /torneos/:id/fixture: zonas, llave y horarios; armar, ajustar e iniciar (P-10). */
 export function Fixture() {
   const { id = '' } = useParams();
+  const [avisosMovida, setAvisosMovida] = useState<Aviso[]>([]);
+  const guardar = useGuardarFixture(id);
+  const torneo = useQuery({ queryKey: ['torneo', id], queryFn: () => verTorneo(id) });
+  const consulta = useQuery({ queryKey: ['fixture', id], queryFn: () => verFixture(id) });
+  const circuitos = useQuery({ queryKey: ['circuitos'], queryFn: listarCircuitos });
+  const t = torneo.data;
+  const datos = consulta.data;
+  // Sin fixture armado la API contesta zonas y partidos vacíos.
+  const fixture = datos && datos.zonas.length > 0 ? datos : null;
+  const antes = t ? editable(t.estado) : false;
+  const enJuego = t?.estado === 'EN_JUEGO';
+  const circuito = circuitos.data?.find((c) => c.id === t?.circuitoId);
+
+  const acciones =
+    t && datos ? (
+      <>
+        {antes && (
+          <Armar torneoId={t.id} hayFixture={!!fixture} afectados={datos.torneosAfectados} />
+        )}
+        {t.estado === 'INSCRIPCION_CERRADA' && fixture && (
+          <Iniciar torneoId={t.id} deshabilitado={fixture.desactualizado} />
+        )}
+        {enJuego && fixture && <Finalizar torneoId={t.id} />}
+      </>
+    ) : undefined;
+
   return (
-    <Pantalla titulo="Fixture">
-      <Contenido torneoId={id} />
+    <Pantalla
+      titulo={t?.nombre ?? 'Fixture'}
+      ancho="ancho"
+      miga={
+        t ? (
+          <Miga to={`/circuitos/${t.circuitoId}`}>
+            {circuito ? `${circuito.nombre} / Torneos` : 'Torneos'}
+          </Miga>
+        ) : (
+          <Miga to="/panel">Torneos</Miga>
+        )
+      }
+      acciones={acciones}
+      cabecera={
+        <>
+          {t && <Estado estado={t.estado} className="mt-3" />}
+          <PestanasTorneo id={id} />
+        </>
+      }
+    >
+      <Carga consulta={torneo} vacio="">
+        {(t) => (
+          <Carga consulta={consulta} vacio="">
+            {() => (
+              <>
+                {!antes && !enJuego && (
+                  <p className="mb-4 text-tinta-2">Este torneo ya no admite cambios.</p>
+                )}
+                {fixture?.desactualizado && antes && (
+                  <p role="alert" className="mb-4 rounded-md border-2 border-rojo p-3 text-rojo">
+                    Cambiaron las parejas confirmadas. Volvé a armar el fixture antes de iniciar el
+                    torneo.
+                  </p>
+                )}
+                {fixture && t.estado !== 'FINALIZADO' && <Avisos avisos={fixture.avisos} />}
+                <Avisos avisos={avisosMovida} />
+                {!fixture ? (
+                  <div className="rounded-lg border-[1.5px] border-dashed border-regla p-6 text-center">
+                    <p>Todavía no hay fixture armado.</p>
+                    {antes && (
+                      <p className="mt-1 text-aclaracion text-tinta-2">
+                        Con "Armar fixture" se sortean las zonas y se programan los partidos.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className={fixture.avisos.length + avisosMovida.length > 0 ? 'mt-4' : ''}>
+                    <Planilla
+                      fixture={fixture}
+                      torneoId={t.id}
+                      antes={antes}
+                      enJuego={enJuego}
+                      alMover={setAvisosMovida}
+                      alGuardar={guardar}
+                    />
+                    {(antes || enJuego) && (
+                      <Intercambio torneoId={t.id} fixture={fixture} habilitado={antes} />
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </Carga>
+        )}
+      </Carga>
     </Pantalla>
   );
 }

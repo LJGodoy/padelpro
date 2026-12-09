@@ -1,75 +1,70 @@
 # **Diseño visual: Sistema de gestión de circuitos de pádel**
 
-Este documento define cómo se ve el sistema. El dueño del proyecto aprobó el aspecto el 3 de diciembre de 2026, y quien programe las pantallas lo tiene que respetar.  
-Las pantallas de la sección 6 están también en [pantallas.html](https://drive.google.com/file/d/1BH4PQLpeDALXexvehcfc3MWI8yV2tj8-/view), con los dibujos y las medidas exactas. Es una referencia visual, no el código del sistema.
+Este documento define cómo se ve el sistema. El dueño del proyecto aprobó este aspecto, "La planilla del club", el 9 de diciembre de 2026; reemplaza al del 3 de diciembre (verde y fluo, letra Archivo). Quien programe las pantallas lo tiene que respetar.
+
+La idea: el sistema se parece a lo que el pádel ya tiene —la planilla del torneo pegada en el corcho del club, el tablero de resultados, las líneas de la cancha—. Los números (resultados, posiciones, cupos, horarios) son los protagonistas y todo lo demás se ordena alrededor.
+
+Los colores y las letras viven en `apps/web/src/index.css`; los componentes base en `apps/web/src/components`.
 
 ## **1\. Colores**
 
-Todos los circuitos usan los mismos colores.
-
-| Color | Nombre | Para qué se usa |
+| Color | Nombre (clase) | Para qué se usa |
 | :---- | :---- | :---- |
-| ████ \#000000 | Negro | Encabezados y texto |
-| ████ \#FFFFFF | Blanco | Fondo de las pantallas de trabajo |
-| ████ \#0B4527 | Verde oscuro | Fondo de la portada, opción elegida y estados como "Confirmada" |
-| ████ \#14833F | Verde cancha | Partidos y dibujo de la portada |
-| ████ \#D6F537 | Fluo | Botón principal, pelota del ganador y datos que se tienen que destacar |
-| ████ \#CFDDD3 | Línea | Separadores de las listas |
-| ████ \#5F7568 | Borde | Borde de los campos |
-| ████ \#40534A | Texto secundario | Aclaraciones y botones desactivados |
-| ████ \#E3EAE5 | Desactivado | Fondo de los botones desactivados |
-| ████ \#B3261E | Rojo | Solo errores y acciones que borran datos |
+| \#F1EEE6 | Papel (`papel`) | Fondo de todas las pantallas |
+| \#FBFAF6 | Hoja (`hoja`) | Tarjetas, franjas de encabezado, barras de navegación |
+| \#FFFFFF | Blanco (`blanco`) | Fondo de los campos; texto sobre tinta o azul hondo |
+| \#14161A | Tinta (`tinta`) | Texto, bordes de botones, set ganado, menú lateral |
+| \#57534A | Tinta suave (`tinta-2`) | Aclaraciones, rótulos y datos secundarios |
+| \#D9D3C5 / \#E8E3D6 | Regla (`regla`, `regla-2`) | Líneas de tablas, bordes de tarjetas y separadores internos |
+| \#77726A | Borde (`borde`) | Borde de los campos |
+| \#E4DFD3 | Apagado (`apagado`) | Botones desactivados y esqueletos de carga |
+| \#1D47B3 | Azul cancha (`azul`) | Lo que está en juego, parejas que clasifican, categoría del circuito |
+| \#0D2560 | Azul hondo (`hondo`) | Encabezados de las páginas públicas (portada, circuito, jugador) |
+| \#DCF04A | Pelota (`pelota`) | Botón principal, pelota del ganador, dato a destacar sobre fondo oscuro |
+| \#B5311A | Rojo (`rojo`) | Solo errores y acciones que borran datos |
 
-> * El fluo lleva texto negro encima, o va sobre negro o verde oscuro.  
-> * No se escribe en fluo sobre blanco ni sobre verde cancha, porque no se lee bien.  
-> * Un estado nunca se indica solo con el color: siempre lleva texto, negrita o un dibujo.
+> * El amarillo pelota lleva siempre texto o borde de tinta encima, o va sobre tinta o azul hondo. Nunca es color de texto sobre papel.
+> * Un estado nunca se indica solo con el color: siempre lleva texto y una marca (punto, cuadrado, línea punteada).
 
 ## **2\. Tipografía**
 
-Se usa Archivo, gratuita, en su versión variable de peso y ancho. La publica el propio sistema, sin pedirla a Google.
+Dos familias gratuitas (SIL OFL), servidas desde el propio sistema:
 
-| Texto | Tamaño | Peso | Ancho |
-| :---- | :---- | :---- | :---- |
-| Título de pantalla | 28 a 30 px | 850 | 112% |
-| Subtítulo | 18 px | 800 | 100% |
-| Botón | 17 px | 700 | 100% |
-| Texto común | 16 px | 400 | 100% |
-| Aclaración | 14 px | 400 | 100% |
-| Resultado de un partido | 20 a 32 px | 400, y 800 para el ganador | 85%, con números del mismo ancho |
+* **Saira**, con eje de ancho, para títulos, números y rótulos. Utilidades: `titular` (condensada al 66 %, 820, mayúsculas), `cifra` (condensada al 78 %, números del mismo ancho) y `rotulo` (versalitas chicas, espaciadas).
+* **Public Sans** para leer: texto común (15 px), aclaraciones (13 px), botones (16 px, 700).
 
-## **3\. Partidos**
+| Texto | Cómo |
+| :---- | :---- |
+| Título de pantalla | `text-titulo titular` (40 px; 48 px en la computadora) |
+| Título de tarjeta o sección grande | `titular` entre 22 y 28 px |
+| Subtítulo | `text-subtitulo` (17 px, 700) |
+| Rótulo (encabezado de tabla, sección, estado) | `rotulo` |
+| Resultado, posición, cupo, horario | `cifra`, de 20 a 34 px, 800 para lo que gana |
 
-> * Cada partido se dibuja como una cancha vista desde arriba, con una pareja a cada lado de la red.  
-> * La pareja ganadora va en negrita y con la pelota al lado del resultado.  
-> * Si el partido no se jugó, el día, la hora y la cancha ocupan el lugar del resultado. Si el torneo usa varios complejos, se agrega el nombre del complejo.  
-> * La agenda muestra los partidos de un complejo en una sola lista, por horario y cancha, sin el dibujo de la cancha para que entren más.  
-> * En el celular, la llave muestra una ronda por vez.  
-> * El dibujo de la cancha se usa solo para partidos. Los formularios, los inscriptos y los pagos son listas simples.
+## **3\. Estructura de las pantallas**
 
-## **4\. Portada del torneo**
+> * **Con cuenta:** en el celular, barra superior con la marca y "Salir", y barra de pestañas abajo (Circuitos, Agenda, Complejos, Jugadores; Cuentas para el administrador). En la computadora, riel oscuro de tinta a la izquierda con el mismo menú. Lo resuelve `Marco`.
+> * Cada pantalla usa `Pantalla`: franja clara con la miga (de dónde viene: "Copa Ribera 4ta / Torneos"), el título y, a la derecha, la acción principal. No se usan enlaces "Volver a…" sueltos.
+> * Dentro de un torneo, pestañas debajo del título: Resumen, Inscriptos, Fixture.
+> * Formularios con ancho angosto (`max-w-xl`); listas, tablas y fixture con ancho amplio (`max-w-6xl`) y en columnas cuando hay lugar.
+> * **Públicas:** encabezado en azul hondo con las líneas de la cancha de fondo (`CanchaPlano`), la marca arriba, el nombre en `titular` grande y los datos clave en franjas tipo entrada (fecha, sede).
 
-> * Arriba va el banner del dueño, completo y sin recortar. Al tocarlo se agranda.  
-> * Si el torneo no tiene banner, va el dibujo de la paleta y la pelota.  
-> * Debajo van siempre, como texto, el nombre, el tipo, la fecha, el lugar, los lugares disponibles y el botón "Inscribirse".
+## **4\. Partidos**
+
+> * Cada partido es un **marcador** (`Marcador`): una fila por pareja y una columna por set. El set lo marca en tinta quien lo ganó; la pareja ganadora va en negrita y con la pelota.
+> * Si el partido no se jugó, el horario grande y el día ocupan el lugar de los sets; la cancha (y el complejo, si el torneo usa varios) va al pie.
+> * Arriba, a la izquierda, el número o la ronda ("Partido 3", "Final"); a la derecha, día, hora y cancha.
+> * Las acciones del partido (Mover, Cargar resultado, Corregir) van como una franja al pie del marcador; "Cargar resultado" en amarillo pelota.
+> * La tabla de una zona es una planilla: rótulos arriba con línea de tinta, posición en `cifra` grande, las parejas que clasifican con la posición en azul y una línea punteada de corte.
+> * La agenda muestra los partidos de un complejo en una sola lista por horario y cancha, sin marcador completo para que entren más.
+> * En el celular, la llave muestra una ronda por vez.
 
 ## **5\. Botones y campos**
 
-> * Los botones principales y los campos miden unos 50 px de alto, con esquinas de 8 px.  
-> * Cada pantalla tiene un solo botón fluo como máximo: el de la acción principal. Los demás son blancos con borde verde oscuro.  
-> * Un botón que solo lleva a otra pantalla, como "Ver la llave", es negro.  
-> * Al moverse con el teclado, el elemento elegido se marca con un borde bien visible.
-
-## **6\. Pantallas de ejemplo**
-
-Los nombres, los precios y el banner son inventados.  
-![][image1]  
-![][image2]  
-![][image3]  
-![][image4]  
-![][image5]
-
-[image1]: img/diseno-visual-image1.png
-[image2]: img/diseno-visual-image2.png
-[image3]: img/diseno-visual-image3.png
-[image4]: img/diseno-visual-image4.png
-[image5]: img/diseno-visual-image5.png
+> * Los botones y los campos miden 50 px de alto, con esquinas de 6 px y borde de 1,5 px.
+> * **Principal** (uno por pantalla como máximo): amarillo pelota, borde de tinta y una sombra dura de tinta abajo, que se hunde al tocarlo.
+> * **Secundario:** sin relleno, borde de tinta. **Navegación** (lleva a otra pantalla): tinta con texto blanco. **Peligro:** rojo.
+> * En encabezados y tarjetas se usan versiones compactas (40 px) y acciones en franja al pie de la tarjeta.
+> * Los estados de un torneo usan `Estado`: rótulo con su marca (punto amarillo para inscripción abierta, punto azul para en juego, cuadrado vacío para finalizado, línea punteada para borrador, cuadrado rojo para cancelado).
+> * Al moverse con el teclado, el elemento elegido se marca con un anillo amarillo y tinta.
+> * Los enlaces y botones de texto miden al menos 44 px de alto en el celular.

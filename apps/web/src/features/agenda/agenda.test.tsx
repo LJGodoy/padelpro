@@ -108,7 +108,8 @@ it('lista los partidos del día por horario, con el torneo, y carga un resultado
   abrir();
   await elegirDia();
   await screen.findByText('Copa Otoño · Partido 1');
-  const filas = screen.getAllByRole('listitem');
+  // El menú de navegación también es una lista: se mira solo la de la pantalla.
+  const filas = within(screen.getByRole('main')).getAllByRole('listitem');
   expect(filas[0]).toHaveTextContent('Copa Otoño');
   expect(filas[1]).toHaveTextContent('Copa Verano');
   fireEvent.click(screen.getByRole('button', { name: 'Cargar resultado del partido 1' }));

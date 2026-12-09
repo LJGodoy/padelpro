@@ -42,7 +42,7 @@ export function Dialogo({
       // Mientras se envía no se puede escapar; el cierre nativo (Esc) avisa al padre.
       onCancel={(e) => enviando && e.preventDefault()}
       onClose={() => abierto && onCancelar()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-blanco p-5 text-negro backdrop:bg-negro/60"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-blanco p-5 text-tinta backdrop:bg-tinta/60"
     >
       <h2 id={idTitulo} className="text-subtitulo">
         {titulo}

@@ -1,55 +1,110 @@
 @import 'tailwindcss';
-/* Archivo variable con ejes de peso y ancho (licencia SIL OFL 1.1 incluida en el paquete); se sirve desde nuestro propio dominio. */
-@import '@fontsource-variable/archivo/wdth.css';
+/* Saira (eje de ancho) para títulos y números; Public Sans para leer. Licencia SIL OFL 1.1, servidas desde nuestro dominio. */
+@import '@fontsource-variable/saira/wdth.css';
+@import '@fontsource-variable/public-sans/wght.css';
 
+/* "La planilla del club": papel, tinta, azul cancha y amarillo pelota. Ver docs/diseno-visual.md. */
 @theme {
-  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-sans: 'Public Sans Variable', system-ui, sans-serif;
+  --font-num: 'Saira Variable', 'Public Sans Variable', system-ui, sans-serif;
 
-  --color-negro: #000000;
+  --color-papel: #f1eee6;
+  --color-hoja: #fbfaf6;
   --color-blanco: #ffffff;
-  --color-verde-oscuro: #0b4527;
-  --color-cancha: #14833f;
-  --color-fluo: #d6f537;
-  --color-linea: #cfddd3;
-  --color-borde: #5f7568;
-  --color-secundario: #40534a;
-  --color-desactivado: #e3eae5;
-  --color-rojo: #b3261e;
+  --color-tinta: #14161a;
+  --color-tinta-2: #57534a;
+  --color-regla: #d9d3c5;
+  --color-regla-2: #e8e3d6;
+  --color-borde: #77726a;
+  --color-apagado: #e4dfd3;
+  --color-azul: #1d47b3;
+  --color-azul-claro: #afc0ee;
+  --color-hondo: #0d2560;
+  --color-pelota: #dcf04a;
+  --color-rojo: #b5311a;
 
-  --text-titulo: 1.75rem;
-  --text-titulo--line-height: 1;
-  --text-titulo--font-weight: 850;
-  --text-titulo--letter-spacing: -0.02em;
-  --text-subtitulo: 1.125rem;
-  --text-subtitulo--line-height: 1.3;
-  --text-subtitulo--font-weight: 800;
-  --text-boton: 1.0625rem;
+  --text-comun: 0.9375rem;
+  --text-comun--line-height: 1.45;
+  --text-aclaracion: 0.8125rem;
+  --text-aclaracion--line-height: 1.4;
+  --text-boton: 1rem;
   --text-boton--line-height: 1.2;
   --text-boton--font-weight: 700;
-  --text-comun: 1rem;
-  --text-comun--line-height: 1.4;
-  --text-comun--font-weight: 400;
-  --text-aclaracion: 0.875rem;
-  --text-aclaracion--line-height: 1.4;
-  --text-aclaracion--font-weight: 400;
+  --text-titulo: 2.5rem;
+  --text-titulo--line-height: 0.92;
+  --text-subtitulo: 1.0625rem;
+  --text-subtitulo--line-height: 1.3;
+  --text-subtitulo--font-weight: 700;
   --text-resultado: 1.25rem;
-  --text-resultado--line-height: 1.2;
-  --text-resultado-grande: 2rem;
-  --text-resultado-grande--line-height: 1.2;
+  --text-resultado--line-height: 1;
+  --text-resultado-grande: 1.75rem;
+  --text-resultado-grande--line-height: 1;
+}
+
+/* Títulos de pantalla: condensados y en mayúsculas, como el encabezado de una planilla. */
+@utility titular {
+  font-family: var(--font-num);
+  font-stretch: 66%;
+  font-weight: 820;
+  text-transform: uppercase;
+  line-height: 0.92;
+  letter-spacing: 0.002em;
+}
+
+/* Números de tablero: resultados, posiciones, cupos y horarios. */
+@utility cifra {
+  font-family: var(--font-num);
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rótulos chicos en versalitas: encabezados de tabla, secciones y estados. */
+@utility rotulo {
+  font-family: var(--font-num);
+  font-stretch: 80%;
+  font-weight: 650;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.2;
 }
 
 @layer base {
-  body {
-    font-size: var(--text-comun);
-    line-height: 1.4;
-    color: var(--color-negro);
-    background: var(--color-blanco);
+  html {
+    background: var(--color-papel);
   }
 
-  /* Anillo doble: el negro se ve sobre blanco y el fluo sobre negro o verde oscuro. */
+  body {
+    font-size: var(--text-comun);
+    line-height: 1.45;
+    color: var(--color-tinta);
+    background: var(--color-papel);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Anillo doble: la tinta se ve sobre papel y el amarillo sobre azul hondo o tinta. */
   :focus-visible {
-    outline: 3px solid var(--color-fluo);
+    outline: 3px solid var(--color-pelota);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px var(--color-negro);
+    box-shadow: 0 0 0 2px var(--color-tinta);
+  }
+
+  /* Listas desplegables y fechas con el mismo aspecto que los campos de texto. */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2314161a' stroke-width='1.8'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-tinta);
+  }
+
+  ::selection {
+    background: var(--color-pelota);
+    color: var(--color-tinta);
   }
 }

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { abrirInscripcionSchema } from '@padelpro/shared';
 import type { Torneo } from '@padelpro/shared';
 import { ErrorApi } from '../../api/cliente';
@@ -8,7 +8,7 @@ import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import { Carga } from '../../components/Carga';
 import { Dialogo } from '../../components/Dialogo';
-import { AvisoError, Enlace, Pantalla } from '../cuentas/formulario';
+import { AvisoError, Enlace, Miga, Pantalla } from '../cuentas/formulario';
 import { abrirInscripcion, cancelarTorneo, verTorneo } from './api';
 import { Banner } from './Banner';
 import { Estado } from './Estado';
@@ -21,6 +21,7 @@ import {
   nombreTipo,
 } from './etiquetas';
 import { FormTorneoCargado } from './FormTorneo';
+import { PestanasTorneo } from './Pestanas';
 
 /** CU-05 paso 5: abre (o reabre) la inscripción tras confirmar; si la fecha de cierre ya pasó, pide otra. */
 function AbrirInscripcion({ torneo, deshabilitado }: { torneo: Torneo; deshabilitado: boolean }) {
@@ -76,7 +77,7 @@ function AbrirInscripcion({ torneo, deshabilitado }: { torneo: Torneo; deshabili
 
   return (
     <>
-      <Boton disabled={deshabilitado} onClick={() => setAbierto(true)}>
+      <Boton disabled={deshabilitado} className="sm:px-6" onClick={() => setAbierto(true)}>
         {reabre ? 'Reabrir inscripción' : 'Abrir inscripción'}
       </Boton>
       <Dialogo
@@ -142,7 +143,11 @@ function CancelarTorneo({ torneo }: { torneo: Torneo }) {
   };
   return (
     <>
-      <Boton variante="peligro" onClick={() => setAbierto(true)}>
+      <Boton
+        variante="peligro"
+        className="min-h-10! w-auto! px-4 text-[0.9rem]"
+        onClick={() => setAbierto(true)}
+      >
         Cancelar torneo
       </Boton>
       <Dialogo
@@ -169,11 +174,13 @@ function LinkPublico({ codigo }: { codigo: string }) {
       () => setCopiado('no'),
     );
   return (
-    <section aria-labelledby="titulo-link" className="mt-6 rounded-lg border border-linea p-4">
-      <h2 id="titulo-link" className="text-subtitulo">
+    <section aria-labelledby="titulo-link" className="rounded-lg border border-regla bg-hoja p-4">
+      <h2 id="titulo-link" className="rotulo border-b-2 border-tinta pb-1.5">
         Link para compartir
       </h2>
-      <p className="my-2 break-all font-bold">{link}</p>
+      <p className="my-3 break-all rounded-md border border-dashed border-tinta-2 px-3 py-2 font-bold">
+        {link}
+      </p>
       <Boton variante="secundario" onClick={() => void copiar()}>
         Copiar link
       </Boton>
@@ -185,21 +192,52 @@ function LinkPublico({ codigo }: { codigo: string }) {
   );
 }
 
+/** Fila de datos clave del encabezado: cifras grandes con su rótulo. */
+function DatosClave({ torneo }: { torneo: Torneo }) {
+  const datos: { rotulo: string; valor: string; chico?: string }[] = [
+    {
+      rotulo: 'Parejas confirmadas',
+      valor: String(torneo.parejasConfirmadas),
+      chico: `/${torneo.cupoParejas}`,
+    },
+    { rotulo: 'Canchas', valor: String(torneo.canchaIds.length) },
+    { rotulo: 'Jornadas', valor: String(torneo.jornadas.length) },
+  ];
+  return (
+    <dl className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+      {datos.map((d) => (
+        <div key={d.rotulo}>
+          <dt className="rotulo text-tinta-2">{d.rotulo}</dt>
+          <dd className="cifra mt-1 text-[2rem] font-extrabold leading-none">
+            {d.valor}
+            {d.chico && (
+              <span className="text-[1.25rem] font-semibold text-tinta-2">{d.chico}</span>
+            )}
+          </dd>
+        </div>
+      ))}
+      <div>
+        <dt className="rotulo text-tinta-2">Cierre de la inscripción</dt>
+        <dd className="cifra mt-1 text-[1.35rem] font-bold leading-none">
+          {mostrarFecha(torneo.inscripcionCierraEn)}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
 function Detalle({ torneo }: { torneo: Torneo }) {
   const [editando, setEditando] = useState(false);
   const puedeEditar = editable(torneo.estado);
   const puedeAbrir = torneo.estado === 'BORRADOR' || torneo.estado === 'INSCRIPCION_CERRADA';
+  const puedeCancelar = puedeEditar || torneo.estado === 'EN_JUEGO';
   return (
     <>
-      <nav className="mb-3 grid justify-items-start">
-        <Enlace to={`/circuitos/${torneo.circuitoId}`}>Volver a los torneos del circuito</Enlace>
-      </nav>
-      <Estado estado={torneo.estado} />
       {torneo.avisos.map((a) => (
         <div
           key={a.codigo}
           role="alert"
-          className="mt-4 rounded-lg border-2 border-negro bg-fluo p-3 text-negro"
+          className="mb-5 rounded-lg border-2 border-tinta bg-pelota p-3 text-tinta"
         >
           <p className="font-bold">Atención</p>
           <p>{a.mensaje}</p>
@@ -207,94 +245,86 @@ function Detalle({ torneo }: { torneo: Torneo }) {
         </div>
       ))}
 
-      {editando ? (
-        <div className="mt-4">
-          <FormTorneoCargado
-            torneo={torneo}
-            alTerminar={() => setEditando(false)}
-            alCancelar={() => setEditando(false)}
-          />
-        </div>
-      ) : (
-        <dl className="mt-4 grid gap-2">
-          <div>
-            <dt className="text-aclaracion text-secundario">Tipo</dt>
-            <dd>{nombreTipo[torneo.tipo]}</dd>
-          </div>
-          <div>
-            <dt className="text-aclaracion text-secundario">Cupo</dt>
-            <dd>
-              {torneo.parejasConfirmadas} confirmadas de {torneo.cupoParejas} parejas
-            </dd>
-          </div>
-          <div>
-            <dt className="text-aclaracion text-secundario">Cierre de la inscripción</dt>
-            <dd>{mostrarFecha(torneo.inscripcionCierraEn)}</dd>
-          </div>
-          <div>
-            <dt className="text-aclaracion text-secundario">Canchas</dt>
-            <dd>{torneo.canchaIds.length}</dd>
-          </div>
-          <div>
-            <dt className="text-aclaracion text-secundario">Jornadas</dt>
-            <dd>
-              <ul>
-                {torneo.jornadas.map((j) => (
-                  <li key={j.inicio}>
-                    {mostrarFecha(j.inicio)} a {mostrarFecha(j.fin).slice(-5)}
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        </dl>
-      )}
-
-      {!editando && (
-        <div className="mt-5 grid gap-2.5">
-          {torneo.estado !== 'BORRADOR' && (
-            <Link
-              to={`/torneos/${torneo.id}/inscriptos`}
-              className="flex min-h-[50px] w-full items-center justify-center rounded-lg border border-verde-oscuro bg-blanco px-4 text-boton text-verde-oscuro"
-            >
-              Ver inscriptos
-            </Link>
-          )}
-          {torneo.estado !== 'BORRADOR' && (
-            <Link
-              to={`/torneos/${torneo.id}/fixture`}
-              className="flex min-h-[50px] w-full items-center justify-center rounded-lg border border-verde-oscuro bg-blanco px-4 text-boton text-verde-oscuro"
-            >
-              Fixture
-            </Link>
-          )}
-          {puedeAbrir && <AbrirInscripcion torneo={torneo} deshabilitado={false} />}
-          {(puedeEditar || torneo.estado === 'EN_JUEGO') && <CancelarTorneo torneo={torneo} />}
-          {puedeEditar ? (
-            <Boton variante="secundario" onClick={() => setEditando(true)}>
-              Editar torneo
-            </Boton>
+      <div className="grid gap-5 lg:grid-cols-[1fr_360px] lg:items-start">
+        <div className="grid gap-5">
+          {editando ? (
+            <FormTorneoCargado
+              torneo={torneo}
+              alTerminar={() => setEditando(false)}
+              alCancelar={() => setEditando(false)}
+            />
           ) : (
-            <p>
-              Este torneo está {nombreEstado[torneo.estado].toLowerCase()} y ya no se puede editar.
+            <>
+              <section
+                aria-label="Datos del torneo"
+                className="rounded-lg border border-regla bg-hoja p-4"
+              >
+                <dl className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <dt className="rotulo border-b-2 border-tinta pb-1.5 text-tinta-2">Tipo</dt>
+                    <dd className="mt-2 text-subtitulo">{nombreTipo[torneo.tipo]}</dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="rotulo border-b-2 border-tinta pb-1.5 text-tinta-2">Jornadas</dt>
+                    <dd className="mt-1">
+                      <ul>
+                        {torneo.jornadas.map((j) => (
+                          <li
+                            key={j.inicio}
+                            className="cifra border-t border-regla-2 py-2 text-[1.1rem] first:border-t-0"
+                          >
+                            {mostrarFecha(j.inicio)} a {mostrarFecha(j.fin).slice(-5)}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+
+              <div className="grid gap-2.5 sm:flex sm:flex-wrap sm:[&>button]:w-auto sm:[&>button]:px-6">
+                {puedeAbrir && <AbrirInscripcion torneo={torneo} deshabilitado={false} />}
+                {puedeEditar && (
+                  <Boton variante="secundario" onClick={() => setEditando(true)}>
+                    Editar torneo
+                  </Boton>
+                )}
+              </div>
+              {!puedeEditar && (
+                <p>
+                  Este torneo está {nombreEstado[torneo.estado].toLowerCase()} y ya no se puede
+                  editar.
+                </p>
+              )}
+              {puedeEditar && torneo.estado !== 'BORRADOR' && (
+                <p className="-mt-3 text-aclaracion text-tinta-2">
+                  Con el torneo fuera de borrador no se cambian el circuito ni el tipo.
+                </p>
+              )}
+
+              {puedeCancelar && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-borde pt-4">
+                  <p className="text-aclaracion text-tinta-2">
+                    Cancelar el torneo no se puede deshacer.
+                  </p>
+                  <CancelarTorneo torneo={torneo} />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <aside className="grid gap-5">
+          {torneo.codigoPublico ? (
+            <LinkPublico codigo={torneo.codigoPublico} />
+          ) : (
+            <p className="rounded-lg border border-dashed border-tinta-2 p-4 text-tinta-2">
+              El link para compartir se crea al abrir la inscripción.
             </p>
           )}
-        </div>
-      )}
-      {puedeEditar && !editando && torneo.estado !== 'BORRADOR' && (
-        <p className="mt-2 text-aclaracion text-secundario">
-          Con el torneo fuera de borrador no se cambian el circuito ni el tipo.
-        </p>
-      )}
-
-      {torneo.codigoPublico ? (
-        <LinkPublico codigo={torneo.codigoPublico} />
-      ) : (
-        <p className="mt-6 text-secundario">
-          El link para compartir se crea al abrir la inscripción.
-        </p>
-      )}
-      <Banner torneo={torneo} deshabilitado={editando} />
+          <Banner torneo={torneo} deshabilitado={editando} />
+        </aside>
+      </div>
     </>
   );
 }
@@ -304,8 +334,27 @@ export function DetalleTorneo() {
   const { id = '' } = useParams();
   const consulta = useQuery({ queryKey: ['torneo', id], queryFn: () => verTorneo(id) });
   const noExiste = consulta.error instanceof ErrorApi && consulta.error.code === 'NO_ENCONTRADO';
+  const torneo = consulta.data;
   return (
-    <Pantalla titulo={consulta.data?.nombre ?? 'Torneo'}>
+    <Pantalla
+      titulo={torneo?.nombre ?? 'Torneo'}
+      ancho="ancho"
+      miga={
+        <>
+          <Miga to="/panel">Mis circuitos</Miga> /{' '}
+          {torneo ? <Miga to={`/circuitos/${torneo.circuitoId}`}>Torneos</Miga> : 'Torneos'}
+        </>
+      }
+      acciones={torneo && <Estado estado={torneo.estado} />}
+      cabecera={
+        !noExiste && (
+          <>
+            {torneo && <DatosClave torneo={torneo} />}
+            <PestanasTorneo id={id} />
+          </>
+        )
+      }
+    >
       {noExiste ? (
         <>
           <p role="alert" className="mb-3 font-bold">
@@ -315,7 +364,7 @@ export function DetalleTorneo() {
         </>
       ) : (
         <Carga consulta={consulta} vacio="">
-          {(torneo) => <Detalle torneo={torneo} />}
+          {(t) => <Detalle torneo={t} />}
         </Carga>
       )}
     </Pantalla>
