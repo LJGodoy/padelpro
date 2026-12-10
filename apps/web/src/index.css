@@ -21,6 +21,7 @@
   --color-azul-claro: #afc0ee;
   --color-hondo: #0d2560;
   --color-pelota: #dcf04a;
+  --color-pelota-suave: #edf6a9; /* fondo de la pareja ganadora: con tinta da 16:1, con tinta-2 6,6:1 */
   --color-rojo: #b5311a;
   --color-rojo-claro: #ff9b87; /* el rojo sobre tinta: cumple AA (7:1) donde el rojo común no llega */
 
@@ -88,6 +89,13 @@
     outline: 3px solid var(--color-pelota);
     outline-offset: 2px;
     box-shadow: 0 0 0 2px var(--color-tinta);
+  }
+
+  /* Lo que enfocamos por código al llegar (títulos, avisos con tabindex="-1") no es un control:
+     sin anillo, que Chrome lo dibuja como focus-visible tras una navegación. */
+  [tabindex='-1']:focus {
+    outline: none;
+    box-shadow: none;
   }
 
   /* Listas desplegables y fechas con el mismo aspecto que los campos de texto. */

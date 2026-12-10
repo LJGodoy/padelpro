@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { dniSchema, jugadorSoyNuevoSchema, sexos } from '@padelpro/shared';
@@ -135,23 +135,54 @@ function YaJugue({
 }
 
 type EntradaNuevo = z.input<typeof esquemaNuevo>;
+type Borrador = Partial<EntradaNuevo>;
 
-/** RF-13: los seis campos, todos obligatorios. */
+/** Campos que la API puede señalar en un jugador nuevo, en el orden del formulario. */
+export const CAMPOS_NUEVO = ['nombre', 'apellido', 'dni', 'sexo', 'categoria', 'telefono'] as const;
+export type CampoNuevo = (typeof CAMPOS_NUEVO)[number];
+/** Mensajes de la API por campo, para mostrarlos en el formulario del jugador nuevo. */
+export type ErroresCampo = Partial<Record<CampoNuevo, string>>;
+
+/** RF-13: los seis campos, todos obligatorios. Lo escrito se guarda en el borrador del jugador. */
 function SoyNuevo({
   dniInicial,
+  borrador,
+  erroresApi,
+  alBorrador,
   alListo,
 }: {
   dniInicial: string;
+  borrador?: Borrador;
+  erroresApi?: ErroresCampo;
+  alBorrador: (valores: Borrador) => void;
   alListo: (jugador: JugadorListo) => void;
 }) {
   const {
     register,
     handleSubmit,
+    watch,
+    setError,
     formState: { errors },
   } = useForm<EntradaNuevo, unknown, z.output<typeof esquemaNuevo>>({
     resolver: zodResolver(esquemaNuevo),
-    defaultValues: { dni: dniInicial },
+    defaultValues: { ...borrador, dni: borrador?.dni || dniInicial },
   });
+  // Cada cambio va al borrador, así el formulario puede volver a abrirse con todo lo escrito.
+  useEffect(() => {
+    const suscripcion = watch((valores) => alBorrador(valores as Borrador));
+    return () => suscripcion.unsubscribe();
+  }, [watch, alBorrador]);
+  // Lo que la API rechazó se marca en su campo y el foco va al primero.
+  useEffect(() => {
+    if (!erroresApi) return;
+    let primero = true;
+    for (const campo of CAMPOS_NUEVO) {
+      const message = erroresApi[campo];
+      if (!message) continue;
+      setError(campo, { type: 'server', message }, { shouldFocus: primero });
+      primero = false;
+    }
+  }, [erroresApi, setError]);
   const enviar = handleSubmit((d) =>
     alListo({ datos: { tipo: 'SOY_NUEVO', ...d }, etiqueta: `${d.nombre} ${d.apellido}` }),
   );
@@ -212,6 +243,7 @@ export function Jugador({
   codigo,
   listo,
   problema,
+  erroresApi,
   alListo,
   alCambiar,
 }: {
@@ -219,12 +251,22 @@ export function Jugador({
   codigo: string;
   listo: JugadorListo | null;
   problema?: Problema;
+  /** Campos del jugador nuevo que la API rechazó: reabren el formulario con esos mensajes. */
+  erroresApi?: ErroresCampo;
   alListo: (jugador: JugadorListo) => void;
   alCambiar: () => void;
 }) {
   const [modo, setModo] = useState<Modo>('YA_JUGUE');
   const [dni, setDni] = useState('');
+  const [borrador, setBorrador] = useState<Borrador>();
+  const [erroresVistos, setErroresVistos] = useState(erroresApi);
   const titulo = `Jugador ${n}`;
+
+  // Llegan errores de campo nuevos: se vuelve al formulario de jugador nuevo.
+  if (erroresApi !== erroresVistos) {
+    setErroresVistos(erroresApi);
+    if (erroresApi) setModo('SOY_NUEVO');
+  }
 
   const seguirConYaJugue = (dniGuardado: string) => {
     setDni(dniGuardado);
@@ -243,13 +285,9 @@ export function Jugador({
       {listo ? (
         <div className="mt-2 flex items-center justify-between gap-3">
           <span className="text-resultado font-bold">{listo.etiqueta}</span>
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center px-1 text-tinta underline"
-            onClick={alCambiar}
-          >
+          <Boton variante="secundario" className="w-auto! shrink-0" onClick={alCambiar}>
             Cambiar<span className="sr-only"> el {titulo.toLowerCase()}</span>
-          </button>
+          </Boton>
         </div>
       ) : (
         <>
@@ -284,7 +322,20 @@ export function Jugador({
               alNuevo={() => setModo('SOY_NUEVO')}
             />
           ) : (
-            <SoyNuevo dniInicial={dni} alListo={alListo} />
+            <>
+              {erroresApi && (
+                <p className="mt-4 rounded-md border-2 border-rojo bg-blanco p-3 font-bold text-rojo">
+                  No pudimos guardar la inscripción: revisá los datos marcados en rojo.
+                </p>
+              )}
+              <SoyNuevo
+                dniInicial={dni}
+                borrador={borrador}
+                erroresApi={erroresApi}
+                alBorrador={setBorrador}
+                alListo={alListo}
+              />
+            </>
           )}
         </>
       )}

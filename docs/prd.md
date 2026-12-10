@@ -480,7 +480,7 @@ El relevamiento no define estos casos. Se resuelven así:
 > * **Estados:** el dueño abre la inscripción, que se cierra en la fecha cargada o cuando él lo decide. Después arma el fixture e inicia el torneo. Cargada la final, el dueño confirma el cierre y el torneo finaliza.  
 > * **Cancelación:** el dueño puede cancelar un torneo en cualquier momento antes de que finalice. El dueño les avisa a los inscriptos y nadie suma puntos.  
 > * **Menos de 3 parejas al cierre:** el dueño reabre la inscripción con otra fecha o cancela el torneo.  
-> * **Horarios de la llave:** se reservan al armar el fixture. Los nombres de las parejas se completan cuando terminan las zonas.  
+> * **Horarios de la llave:** se reservan al armar el fixture. El 1ro y el 2do de cada zona aparecen en la llave apenas termina su zona; los mejores terceros, cuando terminan todas.  
 > * **Baja de una pareja:** si la pareja todavía no jugó ningún partido, el dueño puede poner otra en su lugar. Si ya jugó, pierde por W.O. todo lo que le resta del torneo. Si no jugó y no hay reemplazo, el dueño vuelve a armar el fixture o, con el torneo empezado, sus partidos se cargan como W.O.  
 > * **Corrección de resultados:** el dueño puede corregir cualquier resultado hasta que confirma el cierre del torneo, incluida la final. El sistema recalcula las posiciones. Si cambia quién clasifica o avanza, se borran los resultados posteriores afectados.  
 > * **Ranking:** se actualiza cuando el torneo finaliza. No suma puntos la pareja descalificada en la zona ni la que no jugó ningún partido.

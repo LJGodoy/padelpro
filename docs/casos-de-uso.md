@@ -236,7 +236,7 @@ Solo las parejas confirmadas ocupan un lugar. Una pareja cargada por el dueño c
 
 > 1. El dueño elige un partido, desde el torneo o desde la agenda del complejo, y carga los sets, un W.O. o un abandono.  
 > 2. El sistema actualiza las posiciones.  
-> 3. Al terminar las zonas, ubica a los clasificados en la llave.
+> 3. Al terminar cada zona, ubica a su 1ro y su 2do en la llave. Al terminar todas, ubica a los mejores terceros.
 
 **Otros casos:**
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { MINUTOS_POR_PARTIDO, type RondaLlave } from '@padelpro/shared';
 import type { PartidoLlaveHorario, ZonaHorario } from '../../reglas/horarios';
-import { esqueletoDeLlave } from '../../reglas/llave';
+import { esqueletoDeLlave, origenDePuesto } from '../../reglas/llave';
 import { partidosDeZona, type Zona } from '../../reglas/zonas';
 
 // Partido tal como se guarda (tabla partidos), sin horario ni resultado.
@@ -128,13 +128,15 @@ export function paraHorarios(
   };
 }
 
+// "1ro de zona A", "2do de zona C" o "Mejor 3ro (2)": el lugar de los terceros, en el orden de los puestos.
 const puestoEnLlave = (puesto: number, zonas: number): string => {
-  const de = puesto <= zonas ? '1ro' : puesto <= 2 * zonas ? '2do' : '3ro';
-  return `${de} de zona (puesto ${puesto})`;
+  const o = origenDePuesto(puesto, zonas);
+  if ('tercero' in o) return `Mejor 3ro (${o.tercero})`;
+  return `${o.puesto === 1 ? '1ro' : '2do'} de zona ${String.fromCharCode(65 + o.zona)}`;
 };
 
-// Texto de cada lugar vacío: el partido del que sale o, en la primera ronda de la llave, el puesto
-// que le toca a un clasificado (SDD 4.5).
+// Texto de cada lugar vacío: el partido del que sale o, en la llave, el clasificado que le toca
+// (SDD 4.5).
 export function origenes(
   partidos: readonly PartidoFila[],
   zonas: number,

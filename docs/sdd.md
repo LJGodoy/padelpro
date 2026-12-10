@@ -147,14 +147,16 @@ Cada clasificado recibe un puesto. En la primera ronda el puesto 1 juega con el 
 | 16 | 1-16, 8-9, 4-13, 5-12, 2-15, 7-10, 3-14, 6-11 |
 | 32 | 1-32, 16-17, 8-25, 9-24, 4-29, 13-20, 5-28, 12-21, 2-31, 15-18, 7-26, 10-23, 3-30, 14-19, 6-27, 11-22 |
 
-Con Z zonas, los puestos se asignan al terminar todas:
+Con Z zonas, cada puesto está atado a una zona desde que se arma el fixture. Las zonas se nombran A, B, C… en su orden, y como se arman con el ranking en serpentina, la A tiene al primer cabeza de serie:
 
-> 1. Los 1ros, del mejor al peor, ocupan los puestos 1 a Z.  
-> 2. Los 2dos, del mejor al peor, ocupan los puestos Z+1 a 2Z. Cada uno toma el primer puesto libre de la mitad opuesta a la del 1ro de su zona.  
-> 3. Los mejores terceros ocupan los puestos siguientes. Cada uno, del mejor al peor, toma el primer puesto libre donde no se cruza con alguien de su zona, siempre que los que faltan también puedan ubicarse.  
-> 4. Si el rival de un puesto no existe, esa pareja pasa directo a la ronda siguiente (bye) y no se crea un partido.
+> 1. El 1ro de cada zona ocupa el puesto de su orden: el de la A, el 1; el de la B, el 2, y así hasta Z.  
+> 2. El 2do de cada zona ocupa un puesto fijo de Z+1 a 2Z. Por orden de zona, cada uno toma el primer puesto libre de la mitad opuesta a la del 1ro de su zona. Con 2 zonas: A2 en el 3 y B2 en el 4. Con 3: A2 en el 6, B2 en el 4 y C2 en el 5. Con 4: A2 en el 6, B2 en el 5, C2 en el 8 y D2 en el 7. Con 8: A2 en el 10, B2 en el 9, C2 en el 12, D2 en el 11, E2 en el 14, F2 en el 13, G2 en el 16 y H2 en el 15.  
+> 3. Los mejores terceros, ordenados entre zonas, ocupan los puestos siguientes. Cada uno, del mejor al peor, toma el primer puesto libre donde no se cruza con alguien de su zona, siempre que los que faltan también puedan ubicarse.  
+> 4. Si el rival de un puesto no existe, esa pareja pasa directo a la ronda siguiente (bye) y no se crea un partido. Con este orden, el bye le toca al 1ro de las primeras zonas.
 
-Este método se probó con todas las cantidades de 6 a 64 parejas y 400 resultados al azar cada una. Siempre se pudo armar la llave sin cruces entre parejas de la misma zona en la primera ronda.
+Apenas termina una zona, su 1ro y su 2do aparecen en la llave, sin esperar a las demás. Los terceros se ubican al terminar todas. Mientras falta la pareja, el lugar dice de dónde sale: "1ro de zona A", "2do de zona C" o "Mejor 3ro (1)", "Mejor 3ro (2)"… para los lugares de los terceros en el orden de los puestos. Si el tercero que corresponde a un lugar se cruzaría con su zona, ese lugar lo toma el siguiente.
+
+Este método se probó con todas las cantidades de 2 a 16 zonas y cualquier grupo de zonas cuyos terceros entran, y con 6 a 64 parejas y 400 resultados al azar cada una. Siempre se pudo armar la llave sin cruces entre parejas de la misma zona en la primera ronda.
 
 ### **4.6 Horarios**
 
@@ -184,6 +186,7 @@ Este método se probó con 6 torneos de 32 parejas en 5 complejos de 6 canchas: 
 
 > * **Corrección en una zona de 4:** si cambia quién juega la segunda ronda de esa zona, se borran los resultados de esa ronda.  
 > * **Corrección con la llave sin resultados:** la llave se vuelve a armar.  
+> * **Zona que termina después:** sus clasificados solo completan sus lugares vacíos; no es una corrección y no borra nada.  
 > * **Corrección con resultados en la llave:** si clasifican las mismas parejas, los cruces no cambian. Si clasifican otras, la llave se arma de nuevo y se borran todos sus resultados.  
 > * **Corrección en la llave:** si cambia el ganador, se borran los resultados de las rondas siguientes que dependían de él.  
 > * Antes de borrar algo, la API responde RESULTADOS\_AFECTADOS con la lista y espera la confirmación del dueño.  

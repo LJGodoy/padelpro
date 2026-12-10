@@ -188,7 +188,11 @@ describe('POST y GET /torneos/{id}/fixture', () => {
       ['SEMIFINAL', '15:00'],
       ['FINAL', '16:30'],
     ]);
-    expect(llave[0]).toMatchObject({ pareja1: null, origen1: '1ro de zona (puesto 1)' });
+    expect(llave[0]).toMatchObject({
+      pareja1: null,
+      origen1: '1ro de zona A',
+      origen2: '2do de zona B',
+    });
     expect(llave[2]).toMatchObject({
       origen1: 'Ganador del partido 9',
       origen2: 'Ganador del partido 10',

@@ -10,7 +10,8 @@ import { aErrorApi, inscribirPareja } from './api';
 import { ConTorneo } from './ConTorneo';
 import { EncabezadoPublico } from './Encabezado';
 import { Jugador } from './Jugador';
-import type { JugadorListo, Problema } from './Jugador';
+import { CAMPOS_NUEVO } from './Jugador';
+import type { ErroresCampo, JugadorListo, Problema } from './Jugador';
 
 function Marco({ torneo, children }: { torneo: TorneoPublico; children: ReactNode }) {
   return (
@@ -30,6 +31,16 @@ const problemaDe = (error: ErrorApi | null, n: 0 | 1): Problema | undefined => {
   return d && error ? { codigo: error.code, mensaje: d.message } : undefined;
 };
 
+/** Errores de un campo concreto (jugadores.N.<campo>) de un jugador nuevo, por campo. */
+const erroresDeCampo = (error: ErrorApi, n: 0 | 1): ErroresCampo | undefined => {
+  const errores: ErroresCampo = {};
+  for (const campo of CAMPOS_NUEVO) {
+    const d = error.details.find((d) => d.field === `jugadores.${n}.${campo}`);
+    if (d) errores[campo] = d.message;
+  }
+  return Object.keys(errores).length > 0 ? errores : undefined;
+};
+
 function Formulario({ torneo, codigo }: { torneo: TorneoPublico; codigo: string }) {
   const cliente = useQueryClient();
   const [jugadores, setJugadores] = useState<[JugadorListo | null, JugadorListo | null]>([
@@ -37,29 +48,49 @@ function Formulario({ torneo, codigo }: { torneo: TorneoPublico; codigo: string 
     null,
   ]);
   const [error, setError] = useState<ErrorApi | null>(null);
+  const [reabiertos, setReabiertos] = useState<[ErroresCampo?, ErroresCampo?]>([]);
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<InscripcionRespuesta | null>(null);
 
   const cupoLleno = torneo.parejasConfirmadas >= torneo.cupoParejas;
   const [uno, dos] = jugadores;
-  const problemas = [problemaDe(error, 0), problemaDe(error, 1)];
+  const problemas = [
+    reabiertos[0] ? undefined : problemaDe(error, 0),
+    reabiertos[1] ? undefined : problemaDe(error, 1),
+  ];
   // Un error sin jugador señalado (reglas de la pareja, cerrada, 429) va arriba, en general.
-  const general = error && !problemas.some(Boolean) ? error : null;
+  const general = error && !problemas.some(Boolean) && !reabiertos.some(Boolean) ? error : null;
 
   const poner = (n: 0 | 1, jugador: JugadorListo | null) => {
     setError(null);
+    setReabiertos((actual) => (n === 0 ? [undefined, actual[1]] : [actual[0], undefined]));
     setJugadores((actual) => (n === 0 ? [jugador, actual[1]] : [actual[0], jugador]));
   };
 
   const inscribirse = async () => {
     if (!uno || !dos) return;
     setError(null);
+    setReabiertos([undefined, undefined]);
     setEnviando(true);
     try {
       setResultado(await inscribirPareja(codigo, { jugadores: [uno.datos, dos.datos] }));
     } catch (e) {
       const falla = aErrorApi(e);
       setError(falla);
+      // Un campo rechazado de un jugador nuevo reabre su formulario con lo que había escrito
+      // (DNI_EN_LISTADO sigue su camino: se ofrece seguir como "Ya jugué").
+      if (falla.code !== 'DNI_EN_LISTADO') {
+        const ver = (j: JugadorListo, n: 0 | 1) =>
+          j.datos.tipo === 'SOY_NUEVO' ? erroresDeCampo(falla, n) : undefined;
+        const campos: [ErroresCampo | undefined, ErroresCampo | undefined] = [
+          ver(uno, 0),
+          ver(dos, 1),
+        ];
+        if (campos[0] || campos[1]) {
+          setReabiertos(campos);
+          setJugadores((actual) => [campos[0] ? null : actual[0], campos[1] ? null : actual[1]]);
+        }
+      }
       // Si el torneo se cerró mientras completaban, la portada tiene que enterarse.
       if (falla.code === 'INSCRIPCION_CERRADA') {
         void cliente.invalidateQueries({ queryKey: ['publico', codigo] });
@@ -106,6 +137,7 @@ function Formulario({ torneo, codigo }: { torneo: TorneoPublico; codigo: string 
             codigo={codigo}
             listo={jugadores[n]}
             problema={problemas[n]}
+            erroresApi={reabiertos[n]}
             alListo={(j) => poner(n, j)}
             alCambiar={() => poner(n, null)}
           />

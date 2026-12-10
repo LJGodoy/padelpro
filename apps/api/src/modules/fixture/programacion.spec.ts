@@ -72,7 +72,8 @@ describe('filasDelFixture', () => {
     const textos = origenes(f.partidos, 2);
     expect(textos.get(ganadores.id)).toEqual(['Ganador del partido 1', 'Ganador del partido 2']);
     expect(textos.get(perdedores.id)).toEqual(['Perdedor del partido 1', 'Perdedor del partido 2']);
-    expect(textos.get(semi1.id)).toEqual(['1ro de zona (puesto 1)', '2do de zona (puesto 4)']);
+    expect(textos.get(semi1.id)).toEqual(['1ro de zona A', '2do de zona B']);
+    expect(textos.get(semi2.id)).toEqual(['1ro de zona B', '2do de zona A']);
     expect(textos.get(final.id)).toEqual(['Ganador del partido 9', 'Ganador del partido 10']);
     expect(textos.get(p1.id)).toEqual([null, null]);
   });
