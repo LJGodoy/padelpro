@@ -1,6 +1,6 @@
 import { azarCon } from '../../reglas/azar';
 import { armarZonas } from '../../reglas/zonas';
-import { filasDelFixture } from './armado';
+import { filasDelFixture, origenes } from './armado';
 import {
   posiciones,
   propagar,
@@ -56,6 +56,17 @@ const cargar = (t: Estado, id: string, r: ResultadoGuardado, bajas = new Set<str
   );
   return { estado: { ...t, partidos: out.partidos }, borrados: out.borrados };
 };
+
+// Carga los partidos de una zona (índice) hasta terminarla, con la pareja 1 ganando.
+function jugarZona(t: Estado, zona: number): Estado {
+  for (;;) {
+    const p = t.partidos.find(
+      (x) => x.zonaId === t.zonas[zona].id && !x.resultado && x.pareja1Id && x.pareja2Id,
+    );
+    if (!p) return t;
+    t = cargar(t, p.id, gana(1)).estado;
+  }
+}
 
 // Carga el próximo partido definido sin resultado hasta terminar, con la pareja 1 ganando.
 function jugarTodo(t: Estado, ganador: (p: PartidoEstado) => 1 | 2 = () => 1): Estado {
@@ -203,13 +214,81 @@ describe('propagar', () => {
     expect(semis.flatMap((p) => [p.pareja1Id, p.pareja2Id])).toContain(a23.pareja2Id);
   });
 
-  it('una zona que queda incompleta vacía la llave', () => {
+  it('una zona que queda incompleta vacía sus lugares de la llave', () => {
     const t = jugarTodo(torneo(8));
     const [primero] = t.partidos.filter((p) => p.zonaId === t.zonas[0].id);
     const r = cargar(t, primero.id, gana(2));
     // 2 de la 2da ronda de la zona y los 3 de la llave.
     expect(r.borrados).toHaveLength(5);
-    expect(r.estado.partidos.filter((p) => p.ronda).every((p) => !p.pareja1Id)).toBe(true);
+    // Semifinales A1-B2 y B1-A2: quedan las de la zona B.
+    const [semi1, semi2, final] = r.estado.partidos.filter((p) => p.ronda);
+    const [b1, b2] = posiciones(t.zonas, t.partidos)[1].map((f) => f.id);
+    expect([semi1.pareja1Id, semi1.pareja2Id]).toEqual([null, b2]);
+    expect([semi2.pareja1Id, semi2.pareja2Id]).toEqual([b1, null]);
+    expect([final.pareja1Id, final.pareja2Id]).toEqual([null, null]);
+  });
+
+  it('con una sola zona terminada, su 1ro y su 2do ya están en la llave', () => {
+    // 16 parejas: 4 zonas, llave de 8 (1-8, 4-5, 2-7, 3-6). A1 en el puesto 1 y A2 en el 6.
+    const t = jugarZona(torneo(16), 0);
+    const tablas = posiciones(t.zonas, t.partidos);
+    const [a1, a2] = tablas[0].map((f) => f.id);
+    expect(tablas[0].map((f) => f.clasifica)).toEqual([true, true, false, false]);
+    expect(tablas[1].every((f) => f.clasifica === null)).toBe(true);
+    const llave = t.partidos.filter((p) => p.ronda === 'CUARTOS');
+    expect(llave.map((p) => [p.pareja1Id, p.pareja2Id])).toEqual([
+      [a1, null],
+      [null, null],
+      [null, null],
+      [null, a2],
+    ]);
+    const textos = origenes(t.partidos, 4);
+    expect(llave.map((p) => textos.get(p.id))).toEqual([
+      [null, '2do de zona C'],
+      ['1ro de zona D', '2do de zona B'],
+      ['1ro de zona B', '2do de zona D'],
+      ['1ro de zona C', null],
+    ]);
+  });
+
+  it('los terceros entran recién con todas las zonas terminadas', () => {
+    // 9 parejas: 3 zonas de 3, llave de 8 con 2 terceros en los puestos 7 y 8.
+    let t = jugarZona(jugarZona(torneo(9), 0), 1);
+    const cuartos = () => t.partidos.filter((p) => p.ronda === 'CUARTOS');
+    expect(posiciones(t.zonas, t.partidos)[0].map((f) => f.clasifica)).toEqual([true, true, null]);
+    // 1-8 y 2-7 esperan a los terceros; 4-5 (B2-C2) y 3-6 (C1-A2), a la zona C.
+    expect(cuartos().map((p) => [!!p.pareja1Id, !!p.pareja2Id])).toEqual([
+      [true, false],
+      [true, false],
+      [true, false],
+      [false, true],
+    ]);
+    const textos = origenes(t.partidos, 3);
+    expect(cuartos().map((p) => textos.get(p.id)![1])).toEqual([
+      'Mejor 3ro (2)',
+      '2do de zona C',
+      'Mejor 3ro (1)',
+      null,
+    ]);
+    t = jugarZona(t, 2);
+    expect(cuartos().every((p) => p.pareja1Id && p.pareja2Id)).toBe(true);
+    const terceros = posiciones(t.zonas, t.partidos).map((z) => z[2].clasifica);
+    expect(terceros.filter((x) => x === true)).toHaveLength(2);
+    expect(terceros.filter((x) => x === false)).toHaveLength(1);
+  });
+
+  it('corrección en una zona ya ubicada: cambia su lugar y se borran los resultados de la llave', () => {
+    // 9 parejas: con las zonas A y C terminadas ya se juega C1-A2 (puestos 3 y 6).
+    let t = jugarZona(jugarZona(torneo(9), 0), 2);
+    const c1a2 = t.partidos.filter((p) => p.ronda === 'CUARTOS')[3];
+    t = cargar(t, c1a2.id, gana(1)).estado;
+    const [, a23] = t.partidos.filter((p) => p.zonaId === t.zonas[0].id);
+    // El 3ro de la zona A le gana al 2do: pasa a ser 2do y toma su lugar.
+    const r = cargar(t, a23.id, gana(2));
+    expect(r.borrados).toEqual([c1a2.id]);
+    const nuevo = r.estado.partidos.find((p) => p.id === c1a2.id)!;
+    expect(nuevo.pareja2Id).toBe(a23.pareja2Id);
+    expect(nuevo.pareja1Id).toBe(c1a2.pareja1Id);
   });
 
   it('retiradas: pierden por W.O. lo pendiente; si se cruzan dos, pasa la primera', () => {

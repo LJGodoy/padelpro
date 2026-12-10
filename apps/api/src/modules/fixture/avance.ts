@@ -1,6 +1,11 @@
 import type { ResultadoEntrada } from '@padelpro/shared';
 import { cambiosEnLlave, ganadorPorBaja } from '../../reglas/correcciones';
-import { armarLlave, esqueletoDeLlave, tercerosQueEntran, type Llave } from '../../reglas/llave';
+import {
+  esqueletoDeLlave,
+  tercerosQueEntran,
+  ubicarClasificados,
+  type Clasificado,
+} from '../../reglas/llave';
 import { ordenarEntreZonas, tablaDeZona, type Fila } from '../../reglas/posiciones';
 import {
   instanciaDeLlave,
@@ -94,22 +99,27 @@ export function tabla(z: ZonaEstado, partidos: readonly PartidoEstado[]): Fila[]
 const zonaCompleta = (z: ZonaEstado, partidos: readonly PartidoEstado[]): boolean =>
   delaZona(z, partidos).every((p) => p.resultado);
 
-// SDD 4.5: con todas las zonas terminadas, cada clasificado recibe su puesto. null si falta alguna.
+// SDD 4.5: puesto de cada clasificado ya conocido (índice 0 = puesto 1; null = bye o todavía sin
+// saber). Los 1ros y 2dos entran apenas termina su zona; los terceros, al terminar todas (completa).
 export function llaveDe(
   zonas: readonly ZonaEstado[],
   partidos: readonly PartidoEstado[],
-): Llave | null {
-  if (zonas.length < 2 || !zonas.every((z) => zonaCompleta(z, partidos))) return null;
+): { puestos: Array<Clasificado | null>; completa: boolean } | null {
+  if (zonas.length < 2) return null;
   const tablas = zonas.map((z) => tabla(z, partidos));
-  return armarLlave(
-    ([1, 2, 3] as const).flatMap((puesto) =>
-      ordenarEntreZonas(tablas.map((t, zona) => ({ ...t[puesto - 1], zona }))).map((f) => ({
-        parejaId: f.id,
-        zona: f.zona,
-        puesto,
-      })),
-    ),
+  const terminadas = zonas.map((z) => zonaCompleta(z, partidos));
+  const completa = terminadas.every(Boolean);
+  const clasificados: Clasificado[] = tablas.flatMap((t, zona) =>
+    terminadas[zona]
+      ? ([1, 2] as const).map((puesto) => ({ parejaId: t[puesto - 1].id, zona, puesto }))
+      : [],
   );
+  if (completa) {
+    for (const f of ordenarEntreZonas(tablas.map((t, zona) => ({ ...t[2], zona })))) {
+      clasificados.push({ parejaId: f.id, zona: f.zona, puesto: 3 });
+    }
+  }
+  return { puestos: ubicarClasificados(zonas.length, clasificados), completa };
 }
 
 // Posiciones de cada zona con `clasifica`: vacío hasta que se sabe (zona única: siempre vacío).
@@ -126,7 +136,8 @@ export function posiciones(
       if (zonas.length > 1 && zonaCompleta(z, partidos)) {
         if (i < 2) clasifica = true;
         else if (i > 2 || terceros === 0 || f.descalificada) clasifica = false;
-        else if (llave) clasifica = enLlave.has(f.id);
+        // Los terceros que entran se saben con todas las zonas terminadas.
+        else if (llave?.completa) clasifica = enLlave.has(f.id);
       }
       return { ...f, clasifica };
     }),
@@ -186,18 +197,24 @@ export function propagar(
       const o = lado === 1 ? esqueleto[i].a : esqueleto[i].b;
       return 'puesto' in o ? o.puesto : null;
     };
-    const ubicadas = llave.flatMap((p, i) =>
+    // Cada lugar que sale de las zonas, con la pareja que tiene y la que le toca. Que se sume una zona
+    // terminada solo completa lugares vacíos; lo que cambia en los ocupados es una corrección (SDD 4.7).
+    const deseada = llaveDe(zonas, nuevos)?.puestos ?? [];
+    const lugares = llave.flatMap((p, i) =>
       ([1, 2] as const).flatMap((n) => {
-        const c = n === 1 ? p.pareja1Id : p.pareja2Id;
-        return c && puestoDe(i, n) !== null ? [c] : [];
+        const puesto = puestoDe(i, n);
+        if (puesto === null) return [];
+        const actual = n === 1 ? p.pareja1Id : p.pareja2Id;
+        return [{ actual, deseada: deseada[puesto - 1]?.parejaId ?? null }];
       }),
     );
-    const deseada = llaveDe(zonas, nuevos);
+    const ocupados = lugares.filter((l) => l.actual !== null);
     const { rearmar, borrar } = cambiosEnLlave(
-      ubicadas,
-      deseada?.puestos.flatMap((c) => (c ? [c.parejaId] : [])) ?? [],
+      ocupados.map((l) => l.actual!),
+      ocupados.flatMap((l) => (l.deseada ? [l.deseada] : [])),
       llave.map((p) => ({ id: p.id, conResultado: p.resultado !== null })),
     );
+    const yaUbicadas = new Set(ocupados.map((l) => l.actual));
     const bajas = new Set([...retiradas, ...zonas.flatMap(descalificadas)]);
     llave.forEach((p, i) => {
       const lado = (n: 1 | 2): string | null => {
@@ -205,8 +222,11 @@ export function propagar(
         if (f !== undefined) return f;
         const puesto = puestoDe(i, n);
         if (puesto === null) return null;
-        if (!rearmar) return n === 1 ? p.pareja1Id : p.pareja2Id;
-        return deseada?.puestos[puesto - 1]?.parejaId ?? null;
+        const quiere = deseada[puesto - 1]?.parejaId ?? null;
+        if (rearmar) return quiere;
+        // Se mantienen los cruces: solo se completan los lugares vacíos.
+        const actual = n === 1 ? p.pareja1Id : p.pareja2Id;
+        return actual ?? (quiere && !yaUbicadas.has(quiere) ? quiere : null);
       };
       fijar(p, lado(1), lado(2), rearmar && borrar.includes(p.id));
       woSiHayBaja(p, bajas);

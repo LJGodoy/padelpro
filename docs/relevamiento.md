@@ -138,7 +138,7 @@ El relevamiento original indica que la clasificación de zonas y el ranking anua
 > * Zona de 3: todos contra todos. Cada pareja juega 2 partidos.  
 > * Clasifican siempre el 1ro y el 2do de cada zona. La llave es la más chica en la que entran todos ellos: 4, 8, 16 o 32 parejas.  
 > * Terceros: clasifican solo los necesarios para completar la llave. Los lugares que quedan libres en la llave se completan con los mejores terceros de todas las zonas, ordenados por puntos, diferencia de sets, diferencia de games, games a favor y sorteo.  
-> * Si los terceros no alcanzan para completar la llave, los mejores primeros pasan la primera ronda sin jugar (bye).  
+> * Si los terceros no alcanzan para completar la llave, los primeros de las primeras zonas (las de los mejores preclasificados) pasan la primera ronda sin jugar (bye).  
 > * Cruces: dos parejas de la misma zona no se enfrentan en la primera ronda de la llave, y el 1ro y el 2do de una zona van en mitades opuestas.  
 > * La llave es de eliminación simple. No se juega el partido por el tercer puesto. (Art. 3 y Art. 6 l)
 

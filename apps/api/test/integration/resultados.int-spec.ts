@@ -387,7 +387,18 @@ describe('Correcciones (SDD 4.7)', () => {
     expect(listados.sort()).toEqual([numero(3).id, numero(4).id, semi1.id, semi2.id].sort());
     f = await cargarBien(numero(1).id, { ...GANA2, confirmarBorrado: true });
     expect(f.partidos.filter((p) => p.resultado).map((p) => p.numero)).toEqual([1, 2, 5, 6, 7, 8]);
-    expect(f.partidos.filter((p) => p.ronda).every((p) => !p.pareja1 && !p.pareja2)).toBe(true);
+    // Semifinales A1-B2 y B1-A2: se vacían los lugares de la zona A; los de la B quedan.
+    expect(numero(9)).toMatchObject({
+      pareja1: null,
+      pareja2: semi1.pareja2,
+      origen1: '1ro de zona A',
+    });
+    expect(numero(10)).toMatchObject({
+      pareja1: semi2.pareja1,
+      pareja2: null,
+      origen2: '2do de zona A',
+    });
+    expect(numero(11)).toMatchObject({ pareja1: null, pareja2: null });
     expect(numero(3).pareja1?.id).toBe(numero(1).pareja2?.id);
 
     // Una corrección que no cambia quién avanza no borra nada.
@@ -496,10 +507,16 @@ describe('Avisos y agenda', () => {
     });
     expect(movido.status).toBe(200);
 
-    const zonas = f.partidos.filter((p) => p.zona);
-    for (const p of zonas.slice(0, -1)) f = await cargarBien(p.id, GANA1);
+    // Con la zona A terminada su 1ro ya está en la semifinal, sin esperar a la zona B: el aviso
+    // general lo marca, y el que nombra el partido llega cuando se sabe quién juega.
+    const zonaA = f.partidos.filter((p) => p.zona === 'A');
+    for (const p of zonaA.slice(0, -1)) f = await cargarBien(p.id, GANA1);
     expect(f.avisos.map((a) => a.codigo)).not.toContain('PARTIDOS_SUPERPUESTOS');
-    f = await cargarBien(zonas[zonas.length - 1].id, GANA1);
+    f = await cargarBien(zonaA[zonaA.length - 1].id, GANA1);
+    expect(f.partidos.filter((p) => p.zona === 'B').every((p) => !p.resultado)).toBe(true);
+    expect(f.partidos.find((p) => p.id === semis[0].id)?.pareja1?.id).toBe(primera.id);
+    expect(f.avisos.map((a) => a.codigo)).toContain('PARTIDOS_SUPERPUESTOS');
+    for (const p of f.partidos.filter((x) => x.zona === 'B')) f = await cargarBien(p.id, GANA1);
     const aviso = f.avisos.find((a) => a.codigo === 'PARTIDOS_SUPERPUESTOS');
     expect(aviso?.mensaje).toMatch(/partido \d/);
   });

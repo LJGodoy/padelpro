@@ -18,7 +18,7 @@ export const partidoSchema = z.object({
   ronda: z.enum(rondasLlave).nullable(),
   pareja1: parejaPublicaSchema.nullable(),
   pareja2: parejaPublicaSchema.nullable(),
-  // De dónde sale un lugar todavía vacío: "1ro de zona (puesto 2)", "Ganador del partido 12".
+  // De dónde sale un lugar todavía vacío: "1ro de zona A", "Mejor 3ro (1)", "Ganador del partido 12".
   origen1: z.string().nullable(),
   origen2: z.string().nullable(),
   complejo: z.string().nullable(),

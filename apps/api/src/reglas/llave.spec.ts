@@ -3,7 +3,12 @@ import {
   armarLlave,
   esqueletoDeLlave,
   ordenDePuestos,
+  origenDePuesto,
+  puestosDeSegundos,
   tablaDeLlave,
+  tamanoDeLlave,
+  tercerosQueEntran,
+  ubicarClasificados,
   type Clasificado,
   type Llave,
 } from './llave';
@@ -78,12 +83,107 @@ describe('ordenDePuestos (SDD 4.5)', () => {
   });
 });
 
+// Combinaciones de k elementos de 0 a n-1.
+function combinaciones(n: number, k: number): number[][] {
+  if (k === 0) return [[]];
+  if (n < k) return [];
+  return [...combinaciones(n - 1, k - 1).map((x) => [...x, n - 1]), ...combinaciones(n - 1, k)];
+}
+
+describe('puestos fijos por zona (SDD 4.5)', () => {
+  const letras = (zonas: number) =>
+    puestosDeSegundos(zonas)
+      .map((p, z) => `${'ABCDEFGHIJKLMNOP'[z]}2=${p}`)
+      .join(' ');
+
+  it.each([
+    [2, 'A2=3 B2=4'],
+    [3, 'A2=6 B2=4 C2=5'],
+    [4, 'A2=6 B2=5 C2=8 D2=7'],
+    [8, 'A2=10 B2=9 C2=12 D2=11 E2=14 F2=13 G2=16 H2=15'],
+  ])('%i zonas: el 2do de cada zona', (zonas, esperado) => {
+    expect(letras(zonas)).toBe(esperado);
+  });
+
+  it('de 2 a 16 zonas: 2dos de Z+1 a 2Z, en la mitad opuesta a su 1ro', () => {
+    for (let zonas = 2; zonas <= 16; zonas++) {
+      const tamano = tamanoDeLlave(zonas);
+      const orden = ordenDePuestos(tamano);
+      const mitad = (p: number) => (orden.indexOf(p) < tamano / 2 ? 0 : 1);
+      const segundos = puestosDeSegundos(zonas);
+      expect([...segundos].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: zonas }, (_, i) => zonas + 1 + i),
+      );
+      segundos.forEach((p, z) => expect(mitad(p)).not.toBe(mitad(z + 1)));
+    }
+  });
+
+  it('origenDePuesto: 1ro y 2do de su zona, o el lugar de los terceros', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((p) => origenDePuesto(p, 3))).toEqual([
+      { zona: 0, puesto: 1 },
+      { zona: 1, puesto: 1 },
+      { zona: 2, puesto: 1 },
+      { zona: 1, puesto: 2 },
+      { zona: 2, puesto: 2 },
+      { zona: 0, puesto: 2 },
+      { tercero: 1 },
+      { tercero: 2 },
+    ]);
+  });
+
+  it('con una sola zona terminada ya se ubican su 1ro y su 2do', () => {
+    const puestos = ubicarClasificados(4, [c(2, 2), c(2, 1)]);
+    expect(puestos.map((x) => x?.parejaId ?? null)).toEqual([
+      null,
+      null,
+      'C1',
+      null,
+      null,
+      null,
+      null,
+      'C2',
+    ]);
+  });
+
+  it('el puesto de 1ros y 2dos no depende del orden en que llegan', () => {
+    const todos = [0, 1, 2, 3, 4].flatMap((z) => [c(z, 1), c(z, 2)]);
+    expect(ubicarClasificados(5, [...todos].reverse())).toEqual(ubicarClasificados(5, todos));
+  });
+
+  // Los terceros que entran pueden ser de cualquier grupo de zonas: se prueban todos los grupos.
+  it('de 2 a 16 zonas, con cualquier grupo de terceros: sin cruces de la misma zona', () => {
+    const problemas: string[] = [];
+    for (let zonas = 2; zonas <= 16; zonas++) {
+      const orden = ordenDePuestos(tamanoDeLlave(zonas));
+      const base = Array.from({ length: zonas }, (_, z) => [c(z, 1), c(z, 2)]).flat();
+      for (const grupo of combinaciones(zonas, tercerosQueEntran(zonas))) {
+        let puestos: Array<Clasificado | null>;
+        try {
+          puestos = ubicarClasificados(zonas, [...base, ...grupo.map((z) => c(z, 3))]);
+        } catch {
+          problemas.push(`${zonas} zonas, terceros de ${grupo.join()}: no se pudo armar`);
+          continue;
+        }
+        for (let i = 0; i < orden.length; i += 2) {
+          const [a, b] = [puestos[orden[i] - 1], puestos[orden[i + 1] - 1]];
+          if (a && b && a.zona === b.zona) {
+            problemas.push(
+              `${zonas} zonas, terceros de ${grupo.join()}: ${a.parejaId}-${b.parejaId}`,
+            );
+          }
+        }
+      }
+    }
+    expect(problemas).toEqual([]);
+  });
+});
+
 describe('armarLlave (SDD 4.5)', () => {
-  it('2 zonas: el 2do va a la mitad opuesta a su 1ro', () => {
+  it('2 zonas: A1-B2 y B1-A2', () => {
     const llave = armarLlave([c(1, 1), c(0, 1), c(0, 2), c(1, 2)]);
     expect(llave.partidos).toEqual([
-      { ronda: 1, a: { parejaId: 'B1' }, b: { parejaId: 'A2' } },
       { ronda: 1, a: { parejaId: 'A1' }, b: { parejaId: 'B2' } },
+      { ronda: 1, a: { parejaId: 'B1' }, b: { parejaId: 'A2' } },
       { ronda: 2, a: { ganadorDe: 0 }, b: { ganadorDe: 1 } },
     ]);
   });
@@ -140,7 +240,7 @@ describe('armarLlave (SDD 4.5)', () => {
   });
 });
 
-// Resultados al azar: orden al azar dentro de cada zona y entre zonas. Las zonas de 3 son las primeras.
+// Resultados al azar: orden al azar dentro de cada zona y entre zonas (solo cuenta para los terceros). Las zonas de 3 son las primeras.
 function clasificadosAlAzar(parejas: number, semilla: number): Clasificado[] {
   const azar = azarCon(semilla);
   const zonas = Math.ceil(parejas / 4);
