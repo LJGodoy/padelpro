@@ -52,7 +52,7 @@ export function Marcador({
     const otros = resultado ? (lado === 'a' ? resultado.puntosB : resultado.puntosA) : [];
     return (
       <div
-        className={`flex items-stretch ${alto} ${lado === 'b' ? 'border-t border-dashed border-regla' : ''}`}
+        className={`flex items-stretch ${alto} ${lado === 'b' ? 'border-t border-dashed border-regla' : ''} ${gana ? 'bg-pelota-suave' : ''}`}
       >
         <span
           className={`flex min-w-0 flex-1 items-center gap-2 pl-3 pr-2 ${grande ? 'text-[1.0625rem]' : ''} ${gana ? 'font-bold' : ''}`}

@@ -294,6 +294,48 @@ it('JUGADOR_YA_INSCRIPTO en jugadores.0 y NO_CUMPLE_REGLAS en jugadores se muest
   expect(within(jugador(2)).queryByRole('alert')).toBeNull();
 });
 
+it('"Cambiar" en un jugador nuevo vuelve al formulario con todo lo que había escrito', async () => {
+  api({ ...verTorneo(), ...rutas });
+  abrir('/t/ABC/inscripcion');
+  await parejaCompleta();
+  fireEvent.click(within(jugador(2)).getByRole('button', { name: /Cambiar/ }));
+  const ver = (etiqueta: string) => within(jugador(2)).getByLabelText(etiqueta);
+  expect(ver('Nombre')).toHaveValue('Ana');
+  expect(ver('Apellido')).toHaveValue('Pérez');
+  expect(ver('DNI')).toHaveValue('27111222');
+  expect(ver('Sexo')).toHaveValue('FEMENINO');
+  expect(ver('Categoría')).toHaveValue('6');
+  expect(ver('Teléfono')).toHaveValue('1155550000');
+  expect(inscribirse()).toBeDisabled();
+});
+
+it('un error de campo de la API reabre el formulario del jugador nuevo con sus datos y el mensaje en ese campo', async () => {
+  api({
+    ...verTorneo(),
+    ...rutas,
+    'POST /publico/torneos/ABC/parejas': () =>
+      errorApi(422, 'VALIDACION', 'Datos inválidos.', [
+        { field: 'jugadores.1.telefono', message: 'Ese teléfono no es válido.' },
+      ] as never),
+  });
+  abrir('/t/ABC/inscripcion');
+  await parejaCompleta();
+  fireEvent.click(inscribirse());
+  const telefono = await within(jugador(2)).findByLabelText('Teléfono');
+  expect(await within(jugador(2)).findByText('Ese teléfono no es válido.')).toBeInTheDocument();
+  expect(telefono).toHaveAttribute('aria-invalid', 'true');
+  await waitFor(() => expect(telefono).toHaveFocus());
+  expect(within(jugador(2)).getByLabelText('Nombre')).toHaveValue('Ana');
+  expect(within(jugador(2)).getByLabelText('DNI')).toHaveValue('27111222');
+  expect(within(jugador(2)).getByLabelText('Categoría')).toHaveValue('6');
+  expect(within(jugador(2)).getByLabelText('Nombre')).not.toHaveAttribute('aria-invalid');
+  // El aviso no se duplica arriba y el botón espera a que vuelvan a guardar.
+  expect(screen.getAllByText('Ese teléfono no es válido.')).toHaveLength(1);
+  expect(inscribirse()).toBeDisabled();
+  fireEvent.click(within(jugador(2)).getByRole('button', { name: 'Guardar mis datos' }));
+  await waitFor(() => expect(inscribirse()).toBeEnabled());
+});
+
 it('ante demasiados intentos (429) pide esperar', async () => {
   api({
     ...verTorneo(),
@@ -386,6 +428,15 @@ it('la portada con fixture muestra zonas, posiciones, horarios, resultados y lla
   abrir('/t/ABC');
   expect(await screen.findByRole('heading', { name: 'Zona A' })).toBeInTheDocument();
   expect(screen.getAllByText('Uno1 y Dos1').length).toBeGreaterThan(0);
+  // Los partidos de la zona vienen plegados; la tabla de posiciones, a la vista.
+  const resumen = screen.getByText('Partidos de la zona A').closest('summary')!;
+  const plegable = resumen.closest('details')!;
+  expect(plegable).not.toHaveAttribute('open');
+  expect(within(resumen).getByText('1 partido')).toBeInTheDocument();
+  expect(screen.getByRole('table', { name: 'Posiciones de la zona A' })).toBeVisible();
+  expect(screen.getByText('6-0 6-0 (W.O.)')).not.toBeVisible();
+  fireEvent.click(resumen);
+  expect(plegable).toHaveAttribute('open');
   expect(screen.getByText('6-0 6-0 (W.O.)')).toBeInTheDocument();
   expect(screen.getByText('10/01/2099 19:00 · Cancha 1, Padel Norte')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Final' })).toBeInTheDocument();

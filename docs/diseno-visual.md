@@ -21,6 +21,7 @@ Los colores y las letras viven en `apps/web/src/index.css`; los componentes base
 | \#1D47B3 | Azul cancha (`azul`) | Lo que está en juego, parejas que clasifican, categoría del circuito |
 | \#0D2560 | Azul hondo (`hondo`) | Encabezados de las páginas públicas (portada, circuito, jugador) |
 | \#DCF04A | Pelota (`pelota`) | Botón principal, pelota del ganador, dato a destacar sobre fondo oscuro |
+| \#EDF6A9 | Pelota suave (`pelota-suave`) | Fondo de la fila de la pareja ganadora en el marcador |
 | \#B5311A | Rojo (`rojo`) | Errores, acciones que borran datos y jugadores ascendidos o descendidos en el ranking |
 | \#FF9B87 | Rojo claro (`rojo-claro`) | El mismo aviso de ascenso o descenso sobre fondo de tinta (podio del ranking) |
 
@@ -52,11 +53,12 @@ Dos familias gratuitas (SIL OFL), servidas desde el propio sistema:
 
 ## **4\. Partidos**
 
-> * Cada partido es un **marcador** (`Marcador`): una fila por pareja y una columna por set. El set lo marca en tinta quien lo ganó; la pareja ganadora va en negrita y con la pelota.
+> * Cada partido es un **marcador** (`Marcador`): una fila por pareja y una columna por set. El set lo marca en tinta quien lo ganó; la pareja ganadora va en negrita, con la pelota y con su fila en pelota suave.
 > * Si el partido no se jugó, el horario grande y el día ocupan el lugar de los sets; la cancha (y el complejo, si el torneo usa varios) va al pie.
 > * Arriba, a la izquierda, el número o la ronda ("Partido 3", "Final"); a la derecha, día, hora y cancha.
 > * Las acciones del partido (Mover, Cargar resultado, Corregir) van como una franja al pie del marcador; "Cargar resultado" en amarillo pelota.
 > * La tabla de una zona es una planilla: rótulos arriba con línea de tinta, posición en `cifra` grande, las parejas que clasifican con la posición en azul y una línea punteada de corte.
+> * En la página pública del torneo, cada zona muestra su tabla y deja los partidos en un desplegable cerrado ("Partidos de la zona A"), para que la página sea corta.
 > * La agenda muestra los partidos de un complejo en una sola lista por horario y cancha, sin marcador completo para que entren más.
 > * En el celular, la llave muestra una ronda por vez.
 

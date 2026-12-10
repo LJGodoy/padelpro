@@ -18,6 +18,19 @@ it('jugado: el ganador va en negrita y con la pelota, el otro no', () => {
   );
 });
 
+it('jugado: la fila de la pareja ganadora lleva el fondo suave y la otra no', () => {
+  render(
+    <Marcador
+      parejaA="Ruiz y Peralta"
+      parejaB="Sosa y Medina"
+      resultado={{ ganador: 'a', puntosA: [6, 6], puntosB: [2, 3] }}
+    />,
+  );
+  const filaDe = (nombre: string) => screen.getByText(nombre).parentElement?.parentElement;
+  expect(filaDe('Ruiz y Peralta')).toHaveClass('bg-pelota-suave');
+  expect(filaDe('Sosa y Medina')).not.toHaveClass('bg-pelota-suave');
+});
+
 it('sin jugar: muestra día, hora y cancha, y el complejo si hay varios', () => {
   render(
     <Marcador

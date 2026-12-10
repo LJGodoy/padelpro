@@ -119,6 +119,29 @@ const Tarjeta = ({ titulo, children }: { titulo: string; children: ReactNode }) 
   </section>
 );
 
+/** Los partidos de una zona, plegados de entrada para que la página no sea eterna. */
+function PartidosDeZona({ letra, children }: { letra: string; children: ReactNode[] }) {
+  const cantidad = children.length;
+  return (
+    <details className="group mt-4 border-t border-regla-2">
+      <summary className="rotulo flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-md font-bold text-tinta marker:content-none [&::-webkit-details-marker]:hidden">
+        <span>Partidos de la zona {letra}</span>
+        <span className="ml-auto font-normal text-tinta-2">
+          {cantidad} {cantidad === 1 ? 'partido' : 'partidos'}
+        </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 12 8"
+          className="h-2 w-3 shrink-0 transition-transform duration-150 group-open:rotate-180"
+        >
+          <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        </svg>
+      </summary>
+      <ul className="mt-2 grid gap-2.5">{children}</ul>
+    </details>
+  );
+}
+
 /** Zonas con posiciones y partidos, y la llave por ronda; las zonas van en columnas cuando hay lugar. */
 export function FixturePublico({ fixture }: { fixture: Fixture }) {
   const llave = fixture.partidos.filter((p) => p.zona === null);
@@ -137,9 +160,9 @@ export function FixturePublico({ fixture }: { fixture: Fixture }) {
         {fixture.zonas.map((z) => (
           <Tarjeta key={z.letra} titulo={`Zona ${z.letra}`}>
             <TablaZona letra={z.letra} posiciones={z.posiciones} />
-            <ul className="mt-4 grid gap-2.5">
+            <PartidosDeZona letra={z.letra}>
               {fixture.partidos.filter((p) => p.zona === z.letra).map(partido)}
-            </ul>
+            </PartidosDeZona>
           </Tarjeta>
         ))}
       </div>
